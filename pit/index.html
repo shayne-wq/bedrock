@@ -228,21 +228,50 @@
     width:min(100vw, calc(100vh * 16 / 9));
     height:min(100vh, calc(100vw * 9 / 16));
     overflow:hidden;background:#07090A;z-index:0}
-  /* ...except on a phone held upright, where 16:9 is 390x219 — a quarter of
-     the screen and three quarters black bars. The fixed shape exists so a
-     RECORDING has one aspect and a locked camera means the same thing on
-     every machine; nobody records a deck from a portrait phone, and the
-     reader needs the glass. So portrait fills the screen and landscape keeps
-     the shape. The transform stays either way: it is what makes the stage the
-     containing block for the fixed UI, not decoration. */
-  /* Keyed on a class, not on the media query that used to own it, because the
-     studio previews a portrait frame inside a 9:16 iframe on a desktop — where
-     the viewport is landscape and the query would never match. JS sets the
-     class from EITHER a real phone or an explicit ?frame=portrait, so there is
-     one definition of "portrait" instead of two that drift. Filling the
-     viewport is right in both cases: on a phone it is the screen, in the
-     studio it is a frame already cut to 9:16. */
-  body.portrait #slidestage{width:100vw;height:100dvh}
+  /* ...except on a handheld held upright, where 16:9 is a strip across the
+     middle. The fixed shape exists so a RECORDING has one aspect and a locked
+     camera means the same thing on every machine; nobody records a deck from
+     an upright tablet, and the reader needs the glass. So upright fills the
+     screen and landscape keeps the shape. The transform stays either way: it
+     is what makes the stage the containing block for the fixed UI, not
+     decoration.
+
+     TWO CLASSES, BECAUSE THEY ARE TWO QUESTIONS.
+
+     This rule and the phone-chrome block further down both used to hang off
+     one `portrait` class, defined as `(orientation:portrait) and
+     (max-width:820px)`. 820px is a PHONE threshold, and an iPad Pro 11 in
+     portrait is 834 CSS px wide. So the class never applied, the stage stayed
+     16:9, and the deck opened as an 834x469 letterbox in an 834x1194 window:
+     61% of the screen black. The 13-inch was 58%. A client asked how it looked
+     on an iPad, and that is what it looked like.
+
+     Widening 820px to swallow tablets would have fixed the bars and broken
+     everything else, because the same class also shrinks the heading to 20px,
+     caps the caption at 46dvh and makes the legend a single scrolling row —
+     phone sizing, on a 1024px-wide screen.
+
+     So:
+       .upright   the stage is taller than wide  -> fill the viewport
+       .portrait  the viewport is phone-narrow   -> phone-sized chrome
+     `.portrait` always implies `.upright`, so every phone behaves exactly as
+     it did. A tablet is upright without being a phone, which is the case that
+     had no expression before.
+
+     Keyed on classes, not on the media queries themselves, because the studio
+     previews a portrait frame inside a 9:16 iframe on a desktop — where the
+     viewport is landscape and the query would never match. JS sets both from
+     EITHER a real device or an explicit ?frame=, so there is one definition of
+     each instead of two that drift. */
+  body.upright #slidestage{width:100vw;height:100dvh}
+  /* The splash is a radial gradient over the live scene. At desktop widths the
+     deck's own text sits in the margins and the effect reads; when the stage is
+     UPRIGHT everything is centred, so the splash title lands on top of chapter
+     one's title and the two interleave into an unreadable mess. That was found
+     once already on a phone — see the opaque `#intro` in the max-width:760px
+     block — and it is the same bug on an upright iPad, which that query never
+     reached. One rule, keyed on the stage shape, covers both. */
+  body.upright #intro{background:#07090A}
   body{font-family:Archivo,system-ui,sans-serif;color:#EDEEEC;-webkit-font-smoothing:antialiased}
   .cesium-widget-credits,.cesium-viewer-bottom{display:none!important}
   .cesium-viewer,.cesium-widget,.cesium-widget canvas{cursor:grab}
@@ -1069,8 +1098,12 @@
      too — setting it on the container alone left two rows. */
   body.portrait #legend,body.portrait #legend>div{flex-wrap:nowrap}
   body.portrait #legend{overflow-x:auto;max-width:100%}
-  /* 32x29 is below every touch-target guideline. */
-  body.portrait #cam .pad button{width:40px;height:40px}
+  /* 32x29 is below every touch-target guideline. Keyed on the pointer and not
+     on `.portrait`, because a finger is a finger: this used to reach phones
+     only, so a tablet — in either orientation — got 32x29 buttons to press.
+     `any-pointer`, so an iPad in a keyboard case keeps the big targets: the
+     trackpad does not remove the touchscreen. */
+  @media(any-pointer:coarse){#cam .pad button{width:40px;height:40px}}
 </style>
 </head>
 <body>
@@ -1730,17 +1763,48 @@ const AUTHOR=QS.has('author');
 // that used to own this could never match there. Absent the override, a real
 // phone held upright decides.
 const FRAME=QS.get('frame');
-const mqPortrait=matchMedia('(orientation:portrait) and (max-width:820px)');
-function isPortrait(){
-  return FRAME==='portrait' ? true : FRAME==='landscape' ? false : mqPortrait.matches;
+/* Two questions, not one. See the `.upright` / `.portrait` note in the CSS.
+     upright  — the stage is taller than wide, so fill the viewport and prefer
+                a chapter's portrait camera. True for a phone AND for a tablet
+                held upright, which is the case the old single test missed.
+   portrait  — the viewport is phone-narrow, so use phone-sized chrome.
+   Upright is `(orientation:portrait)` AND (a touch device OR phone-narrow).
+   `any-pointer`, not `pointer`: attach a Magic Keyboard to an iPad and the
+   PRIMARY pointer becomes fine, so `(pointer:coarse)` goes false and the deck
+   would snap back to the letterbox for exactly the people most likely to be
+   presenting from one. `any-pointer:coarse` asks what we mean — is there a
+   touchscreen on this thing at all.
+   The coarse-pointer arm is what lets a tablet in; the width arm is kept so
+   that a desktop window dragged tall and narrow behaves exactly as it did
+   before — nothing that filled the viewport yesterday stops filling it. The
+   pointer test alone is what keeps a merely tall DESKTOP window on 16:9,
+   which is the whole reason the shape is locked. */
+const mqUp=matchMedia('(orientation:portrait)');
+const mqCoarse=matchMedia('(any-pointer:coarse)');
+const mqNarrow=matchMedia('(max-width:820px)');
+// A forced frame is the studio's 9:16 preview: phone-shaped, so both.
+function isUpright(){
+  if(FRAME==='portrait') return true;
+  if(FRAME==='landscape') return false;
+  return mqUp.matches && (mqCoarse.matches || mqNarrow.matches);
+}
+function isPhone(){
+  if(FRAME==='portrait') return true;
+  if(FRAME==='landscape') return false;
+  return mqUp.matches && mqNarrow.matches;
 }
 function syncFrame(){
-  if(document.body) document.body.classList.toggle('portrait',isPortrait());
+  if(!document.body) return;
+  document.body.classList.toggle('upright',isUpright());
+  // Phone chrome is a subset of upright, never the other way round.
+  document.body.classList.toggle('portrait',isPhone());
 }
 if(document.readyState==='loading') addEventListener('DOMContentLoaded',syncFrame);
 else syncFrame();
 // Only meaningful when nothing is forced; a forced frame ignores the device.
-mqPortrait.addEventListener('change',syncFrame);
+// All three, because rotating a tablet changes orientation while a desktop
+// window being dragged changes width, and either one moves the answer.
+[mqUp,mqCoarse,mqNarrow].forEach(function(m){m.addEventListener('change',syncFrame)});
 
 // ---- audience telemetry -------------------------------------------------
 // Reports engagement for decks opened through a share link, including — in
@@ -2153,7 +2217,9 @@ function mapChapter(c){
   // chapter may carry a second camera for portrait, and falls back to its only
   // one when it does not, which is what every existing chapter does.
   const cp=c.camera_portrait;
-  const cam=(isPortrait() && cp && Object.keys(cp).length) ? cp : (c.camera||{});
+  // isUpright(), not isPhone(): a portrait camera is framed for a tall stage,
+  // and an upright tablet now has one.
+  const cam=(isUpright() && cp && Object.keys(cp).length) ? cp : (c.camera||{});
   const out=Object.assign({}, c.layers||{});
   // Two camera shapes, and they are now TAGGED, because they were not and it
   // cost the console its camera editor.
