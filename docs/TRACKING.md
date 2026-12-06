@@ -32,6 +32,28 @@ model), and two sources of truth is one too many.
 
 ---
 
+## Onboarding: the coordinate system is asked for, not assumed (2026-12-06) — BUILT
+
+Written up while turning the first client's path into a playbook
+(`docs/onboarding/`).
+
+- [x] 🟢 **No default EPSG on New project.** It was prefilled 26910 (NAD83 / UTM
+  10N): right for one zone of BC, silently wrong everywhere else, and a wrong
+  grid raises no error anywhere. The field is now empty and required.
+- [x] 🟢 **The code is read back in words** as it is typed, on create and in
+  Project settings (`describeGrid` in `dashboard/lib/geo.js`), with caveats for
+  NAD27 and lat/long, and a refusal for grids the viewer cannot draw.
+- [x] 🟢 **`tools/verify_grid.mjs`** extracts the viewer's `projDef` from
+  `build_present.py` and checks the console agrees on every code 1–40000, so
+  the console can never accept a grid a deck cannot render.
+- [ ] 🔴 **NAD83(CSRS) UTM is not in the viewer.** Common in Canadian data
+  (EPSG 2955–2962, 3154–3160). The console names the NAD83 equivalent as a
+  workaround; adding the definitions to `projDef` is the real fix.
+- [ ] 🔴 **`invite` secrets still unverified** (see below). It is the first item
+  on the onboarding pre-flight list.
+
+---
+
 ## The drill feature's last six gaps (2026-11-19) — BUILT
 
 Six items, all of them the leftovers listed at the bottom of the two sections

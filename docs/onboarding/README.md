@@ -55,9 +55,10 @@ Run these once and tick them off. Each one has failed silently before.
 ### 1. Kickoff (day 0)
 
 1. In the console: **Create organisation** with the client's legal name, then
-   **New project** for the property. Set the coordinate system (EPSG) only if
-   you already know it. The default is 26910 (UTM 10N, NAD83) and is wrong for
-   most properties outside southern BC.
+   **New project** for the property. The coordinate system (EPSG) has no
+   default and is required; the form reads it back in words (e.g. "NAD83 / UTM
+   zone 9N") and refuses grids the viewer can't draw. If the client hasn't
+   confirmed it yet, create the project once they have.
 2. Send **Email 1** with [`data-request.md`](data-request.md) attached.
 3. Hold the [kickoff call](kickoff-agenda.md). Leave it with a date for the
    data and the coordinate system named, or an owner for finding it out.
@@ -75,6 +76,9 @@ Run these once and tick them off. Each one has failed silently before.
    - **n/a**: not needed for this stage of project.
 3. **Confirm the coordinate system in writing.** It is the biggest single
    cause of delay. A guessed one puts the property in the wrong valley.
+   NAD83(CSRS) is common in Canadian data and the viewer can't draw it yet:
+   use the matching NAD83 UTM code (about a metre apart), and the console
+   says which.
 4. Block model: if they have one, it is extracted in the browser and only the
    derived artifacts upload. The raw file never leaves the machine. Tell them.
 5. No block model means **exploration mode**: no tonnage, grade or economics

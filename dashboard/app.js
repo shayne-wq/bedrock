@@ -16,6 +16,7 @@ import { renderDrilling, syncFromUpload } from "./drilling.js";
 import { renderStudio, teardownStudio } from "./studio.js";
 import { STAGES, stageEvidence } from "./lib/stage.js";
 import { paletteFrom, BRAND_FALLBACK } from "./lib/palette.js";
+import { describeGrid } from "./lib/geo.js";
 
 const view = $("view");
 
@@ -801,19 +802,26 @@ function newProject() {
         ${STAGES.map((st) => `<option value="${st.key}">${esc(st.label)} — ${esc(st.blurb)}</option>`).join("")}
       </select></div>
     <div class="field"><label for="pe">Coordinate system (EPSG)</label>
-      <input type="number" id="pe" value="26910">
-      <p class="hintline">The projection your block model is in — 26910 is UTM
-         zone 10N (NAD83). Data is stored in its native system and reprojected
-         for display, so this is not a conversion you can lose precision to.</p>
+      <input type="number" id="pe" placeholder="e.g. 26909 for NAD83 / UTM zone 9N">
+      <p class="hintline" id="pegrid">The grid the client's collar file is in.
+         Ask them; don't guess. A wrong one loads without error and puts the
+         property in the wrong valley.</p>
     </div>
     <div class="row-actions" style="margin-top:16px">
       <button class="btn primary" id="pgo">Create project</button>
       <button class="btn" id="pcancel">Cancel</button>
     </div>`);
   $("pcancel").onclick = closeModal;
+  // No default on purpose: a prefilled 26910 was right for one zone of BC and
+  // silently wrong everywhere else. Read the code back in words as it is typed.
+  const gridHint = $("pegrid").innerHTML;
+  $("pe").oninput = () => { $("pegrid").innerHTML = gridLine($("pe").value) || gridHint; };
   $("pgo").onclick = async () => {
     const name = $("pn").value.trim();
     if (!name) return toast("A project needs a name.", true);
+    const grid = describeGrid($("pe").value);
+    if (!grid) return toast("Enter the coordinate system. Ask the client if you don't have it.", true);
+    if (!grid.ok) return toast(`${grid.label}: the viewer can't draw this grid.`, true);
     $("pgo").disabled = true;
     const { data, error } = await db.from("projects").insert({
       // The org on screen, not the alphabetically first one. This line is why a
@@ -828,13 +836,21 @@ function newProject() {
       commodity: $("pc").value.trim() || null,
       location: $("pl").value.trim() || null,
       stage: $("pstage").value || null,
-      epsg: Number($("pe").value) || 26910,
+      epsg: Number($("pe").value),
     }).select("id").single();
     $("pgo").disabled = false;
     if (error) return fail("Create project", error);
     closeModal();
     location.hash = `#/p/${data.id}`;
   };
+}
+
+/** One line, as HTML, saying what an EPSG code is and any caveat. */
+function gridLine(code) {
+  const g = describeGrid(code);
+  if (!g) return "";
+  return `<b>${esc(g.label)}</b>${g.ok ? "" : " — not supported"}${
+    g.warn ? `<br>${esc(g.warn)}` : ""}`;
 }
 
 // --------------------------------------------------------------- project ---
@@ -1862,6 +1878,7 @@ function editProject(p) {
       <p class="hintline" id="epshint"></p></div>
     <div class="field"><label for="epe">Coordinate system (EPSG)</label>
       <input type="number" id="epe" value="${p.epsg}">
+      <p class="hintline" id="epgrid">${gridLine(p.epsg)}</p>
       <p class="hintline">Every coordinate already loaded was read as being in
         this system. Changing it does not move the data — it changes where the
         same numbers are understood to be, so a model that was in the right
@@ -1892,11 +1909,14 @@ function editProject(p) {
   // consequence of what they just did rather than as boilerplate.
   $("epe").oninput = () => {
     $("epsgwarn").hidden = Number($("epe").value) === p.epsg;
+    $("epgrid").innerHTML = gridLine($("epe").value);
   };
   $("epgo").onclick = async () => {
     const name = $("epn").value.trim();
     if (!name) return toast("A project needs a name.", true);
     const epsg = Number($("epe").value) || p.epsg;
+    const grid = describeGrid(epsg);
+    if (grid && !grid.ok) return toast(`${grid.label}: the viewer can't draw this grid.`, true);
     if (epsg !== p.epsg &&
         !confirm(`Change the coordinate system from EPSG ${p.epsg} to ${epsg}?\n\n` +
                  "Everything already loaded will be understood as being in the " +
