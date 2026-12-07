@@ -19,3 +19,14 @@ data/demo_model_source.csv
 # derived drill assays and geophysics — it is built here only so Vercel serves
 # it as a subpath. Source and backup live in the PRIVATE shayne-wq/bedrock-williams.
 williams/
+
+# The Goldstorm deploy copy. SAME REASON AS williams/ ABOVE: this repo is
+# public and goldstorm/ carries a client's hole IDs, collar coordinates and
+# assays. Every figure in it was compiled from Goldstorm's own published news
+# releases and each row cites its source URL -- so SERVING it discloses
+# nothing new -- but a compiled, georeferenced drill database is more than the
+# sum of those releases, and the standing rule here is that no client's holes
+# and coordinates go in this repo at all. Built in-tree only so Vercel serves
+# it as a subpath. The builder and the raw CSV live outside the tree in
+# ../goldstorm-source/, which is not deployed either.
+goldstorm/
