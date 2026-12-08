@@ -203,7 +203,7 @@ const grown={};const prog={};D.holes.forEach(h=>prog[h.id]=1);
 const TRACE=C.Color.fromCssColorString('#F4F3F6');
 for(const h of D.holes){
   h.ent=viewer.entities.add({polyline:{positions:new C.CallbackProperty(()=>[h.c,at(h,h.td*prog[h.id])],false),width:1.3,arcType:C.ArcType.NONE,material:TRACE.withAlpha(.55),depthFailMaterial:TRACE.withAlpha(.38)}});
-  h.bit=viewer.entities.add({position:new C.CallbackProperty(()=>at(h,h.td*prog[h.id]),false),show:new C.CallbackProperty(()=>prog[h.id]>0&&prog[h.id]<1,false),point:{pixelSize:9,color:C.Color.fromCssColorString('#FFF4D6'),outlineColor:C.Color.fromCssColorString('#FF6A2A').withAlpha(.6),outlineWidth:5,disableDepthTestDistance:Number.POSITIVE_INFINITY}});
+  h.bit=viewer.entities.add({position:new C.CallbackProperty(()=>at(h,h.td*prog[h.id]),false),point:{show:new C.CallbackProperty(()=>prog[h.id]>0&&prog[h.id]<1,false),pixelSize:9,color:C.Color.fromCssColorString('#FFF4D6'),outlineColor:C.Color.fromCssColorString('#FF6A2A').withAlpha(.6),outlineWidth:5,disableDepthTestDistance:Number.POSITIVE_INFINITY}});
   h.cent=viewer.entities.add({position:h.c,point:{pixelSize:7,color:GOLD,outlineColor:C.Color.fromCssColorString('#0A0520'),outlineWidth:1.5,disableDepthTestDistance:Number.POSITIVE_INFINITY},
     label:{text:h.id,font:'600 12px Montserrat, Arial, sans-serif',fillColor:C.Color.WHITE,outlineColor:C.Color.fromCssColorString('#0A0520'),outlineWidth:3,style:C.LabelStyle.FILL_AND_OUTLINE,pixelOffset:new C.Cartesian2(8,-8),horizontalOrigin:C.HorizontalOrigin.LEFT,distanceDisplayCondition:new C.DistanceDisplayCondition(0,h.p==='Crown'?3200:700),disableDepthTestDistance:Number.POSITIVE_INFINITY}});
   h.cent.hole=h.id}
@@ -216,8 +216,8 @@ for(const v of D.ivs){const h=holes[v.h];v.lvl=D.ivs.filter(o=>o!==v&&o.h===v.h&
   tubeInst.push(new C.GeometryInstance({geometry:new C.PolylineVolumeGeometry({polylinePositions:pos,shapePositions:shape,cornerType:C.CornerType.ROUNDED,vertexFormat:C.PerInstanceColorAppearance.FLAT_VERTEX_FORMAT}),id:v.key,attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(cc),show:new C.ShowGeometryInstanceAttribute(true)}}));
   const sh=new C.CallbackProperty(()=>h.td*prog[h.id]>=v.t,false);ivShow.push([v,h]);
   v.lit=-1e9;const fl=()=>1+1.6*Math.max(0,1-(performance.now()-v.lit)/900);
-  if(v.g>=1){const hi=v.g>=3,bw=(hi?24:16)+Math.min(v.lvl,3)*(hi?6:4),gp=hi?.3:.22;const g=viewer.entities.add({show:sh,polyline:{positions:pos,width:new C.CallbackProperty(()=>bw*fl(),false),arcType:C.ArcType.NONE,material:new C.PolylineGlowMaterialProperty({glowPower:gp,taperPower:1,color:cc.withAlpha(hi?1:.85)}),depthFailMaterial:new C.PolylineGlowMaterialProperty({glowPower:gp,taperPower:1,color:cc.withAlpha(.75)})}});g.iv=v}
-  else{const g=viewer.entities.add({show:sh,polyline:{positions:pos,width:new C.CallbackProperty(()=>6*fl(),false),arcType:C.ArcType.NONE,material:cc.withAlpha(0),depthFailMaterial:cc.withAlpha(.7)}});g.iv=v}
+  if(v.g>=1){const hi=v.g>=3,bw=(hi?24:16)+Math.min(v.lvl,3)*(hi?6:4),gp=hi?.3:.22;const g=viewer.entities.add({polyline:{show:sh,positions:pos,width:new C.CallbackProperty(()=>bw*fl(),false),arcType:C.ArcType.NONE,material:new C.PolylineGlowMaterialProperty({glowPower:gp,taperPower:1,color:cc.withAlpha(hi?1:.85)}),depthFailMaterial:new C.PolylineGlowMaterialProperty({glowPower:gp,taperPower:1,color:cc.withAlpha(.75)})}});g.iv=v}
+  else{const g=viewer.entities.add({polyline:{show:sh,positions:pos,width:new C.CallbackProperty(()=>6*fl(),false),arcType:C.ArcType.NONE,material:cc.withAlpha(0),depthFailMaterial:cc.withAlpha(.7)}});g.iv=v}
   v.mid=at(h,(v.f+v.t)/2)}
 // unlit, full-colour interval tubes (like the earlier viewer)
 const tubes=scene.primitives.add(new C.Primitive({geometryInstances:tubeInst,appearance:new C.PerInstanceColorAppearance({flat:true,translucent:false}),asynchronous:false,releaseGeometryInstances:false}));
@@ -232,10 +232,10 @@ for(const v of D.ivs){if(v.g<1)continue;if(D.ivs.some(o=>o!==v&&o.h===v.h&&o.g>=
   const upv=C.Cartesian3.normalize(v.mid,new C.Cartesian3());let u=C.Cartesian3.cross(d,upv,new C.Cartesian3());C.Cartesian3.normalize(u,u);const w=C.Cartesian3.cross(d,u,new C.Cartesian3());
   const m3=new C.Matrix3(u.x,w.x,d.x,u.y,w.y,d.y,u.z,w.z,d.z);
   const cc=C.Color.fromCssColorString(col(v.g));
-  const e=viewer.entities.add({position:v.mid,orientation:C.Quaternion.fromRotationMatrix(m3),show:new C.CallbackProperty(()=>h.td*prog[h.id]>=v.t,false),
-    ellipsoid:{radii:new C.Cartesian3(rad,rad,along),material:cc.withAlpha(.24),outline:false,slicePartitions:14,stackPartitions:10,subdivisions:48}});
+  const e=viewer.entities.add({position:v.mid,orientation:C.Quaternion.fromRotationMatrix(m3),
+    ellipsoid:{show:new C.CallbackProperty(()=>h.td*prog[h.id]>=v.t,false),radii:new C.Cartesian3(rad,rad,along),material:cc.withAlpha(.24),outline:false,slicePartitions:14,stackPartitions:10,subdivisions:48}});
   e.iv=v;shells.push(e)}
-$('tShells').onchange=e=>shells.forEach(s=>s.show=e.target.checked?new C.CallbackProperty(()=>{const v=s.iv,h=holes[v.h];return h.td*prog[h.id]>=v.t},false):false);
+$('tShells').onchange=e=>shells.forEach(s=>s.show=e.target.checked);
 // ---- places
 const placeLabel=(txt,lat,lon,sub,big)=>viewer.entities.add({position:C.Cartesian3.fromDegrees(lon,lat),point:big?undefined:{pixelSize:6,color:C.Color.WHITE,heightReference:C.HeightReference.CLAMP_TO_GROUND,disableDepthTestDistance:Number.POSITIVE_INFINITY},
   label:{text:sub?txt+'\n'+sub:txt,font:big?'900 22px Montserrat, Arial, sans-serif':'600 13px Montserrat, Arial, sans-serif',fillColor:big?GOLD:C.Color.WHITE,outlineColor:C.Color.fromCssColorString('#0A0520'),outlineWidth:4,style:C.LabelStyle.FILL_AND_OUTLINE,heightReference:C.HeightReference.CLAMP_TO_GROUND,verticalOrigin:C.VerticalOrigin.BOTTOM,pixelOffset:new C.Cartesian2(0,-10),distanceDisplayCondition:new C.DistanceDisplayCondition(big?16000:12000,4e6),disableDepthTestDistance:Number.POSITIVE_INFINITY}});
