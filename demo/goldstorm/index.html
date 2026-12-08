@@ -178,7 +178,7 @@ globe.maximumScreenSpaceError=1.5;globe.tileCacheSize=600;globe.baseColor=C.Colo
 const ao=scene.postProcessStages.ambientOcclusion;if(ao){ao.enabled=false}
 const bl=scene.postProcessStages.bloom;bl.enabled=false;bl.uniforms.contrast=119;bl.uniforms.brightness=-0.35;bl.uniforms.glowOnly=false;bl.uniforms.delta=1;bl.uniforms.sigma=2.2;bl.uniforms.stepSize=1;
 globe.depthTestAgainstTerrain=true;
-globe.translucency.frontFaceAlphaByDistance=new C.NearFarScalar(400,.5,9000,.92);globe.translucency.backFaceAlpha=0;globe.undergroundColor=C.Color.fromCssColorString('#120C2E');
+globe.translucency.frontFaceAlphaByDistance=new C.NearFarScalar(400,.2,9000,.6);globe.translucency.backFaceAlpha=0;globe.undergroundColor=C.Color.fromCssColorString('#120C2E');
 scene.screenSpaceCameraController.enableCollisionDetection=false;
 viewer.cesiumWidget.creditContainer.style.display='block';
 // ---- tenure outlines
@@ -241,15 +241,15 @@ scene.preRender.addEventListener(()=>{for(const [key,h] of caseKeys){const done=
 const tubeInst=[],ivShow=[];
 for(const v of D.ivs){const h=holes[v.h];v.lvl=D.ivs.filter(o=>o!==v&&o.h===v.h&&o.f<=v.f&&o.t>=v.t&&(o.t-o.f)>(v.t-v.f)).length;
   const cc=C.Color.fromCssColorString(col(v.g));
-  const R=(h.p==='Crown'?[11,15,19,23]:[2,2.7,3.4,4.1])[Math.min(v.lvl,3)];const pos=[at(h,v.f),at(h,Math.max(v.t,v.f+.6))];
+  const R=(h.p==='Crown'?[13,18,23,28]:[2.4,3.2,4,4.8])[Math.min(v.lvl,3)];const pos=[at(h,v.f),at(h,Math.max(v.t,v.f+.6))];
   const shape=[];for(let k=0;k<18;k++){const a=k/18*Math.PI*2;shape.push(new C.Cartesian2(Math.cos(a)*R,Math.sin(a)*R))}
   v.key={iv:v};
   tubeInst.push(new C.GeometryInstance({geometry:new C.PolylineVolumeGeometry({polylinePositions:pos,shapePositions:shape,cornerType:C.CornerType.ROUNDED,vertexFormat:C.PerInstanceColorAppearance.VERTEX_FORMAT}),id:v.key,attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(cc),show:new C.ShowGeometryInstanceAttribute(true)}}));
   const sh=new C.CallbackProperty(()=>h.td*prog[h.id]>=v.t&&(!focusH||focusH===h.id),false);ivShow.push([v,h]);
   v.lit=-1e9;const fl=()=>1+1.6*Math.max(0,1-(performance.now()-v.lit)/900);
-  {const cls=v.g>=3?2:v.g>=1?1:0,bw=[12,18,26][cls]+Math.min(v.lvl,3)*[2,4,6][cls],gp=[.16,.14,.12][cls],ga=[.55,.85,1][cls],core=cc.brighten(.45,new C.Color());
-   const g=viewer.entities.add({polyline:{show:sh,positions:pos,width:new C.CallbackProperty(()=>bw*fl(),false),arcType:C.ArcType.NONE,material:new C.PolylineGlowMaterialProperty({glowPower:gp,taperPower:1,color:cc.withAlpha(ga)}),depthFailMaterial:new C.PolylineGlowMaterialProperty({glowPower:gp,taperPower:1,color:cc.withAlpha(ga*.8)})}});g.iv=v;
-   const k=viewer.entities.add({polyline:{show:sh,positions:pos,width:[3,4,5][cls]+Math.min(v.lvl,3),arcType:C.ArcType.NONE,material:core.withAlpha(.95),depthFailMaterial:core.withAlpha(.8)}});k.iv=v}
+  {const cls=v.g>=3?2:v.g>=1?1:0,bw=[12,18,26][cls]+Math.min(v.lvl,3)*[2,4,6][cls],gp=[.16,.14,.12][cls],ga=[.8,1,1][cls],core=cc.brighten(.45,new C.Color());
+   const g=viewer.entities.add({polyline:{show:sh,positions:pos,width:new C.CallbackProperty(()=>bw*fl(),false),arcType:C.ArcType.NONE,material:new C.PolylineGlowMaterialProperty({glowPower:gp,taperPower:1,color:cc.withAlpha(ga)}),depthFailMaterial:new C.PolylineGlowMaterialProperty({glowPower:gp,taperPower:1,color:cc.withAlpha(ga)})}});g.iv=v;
+   const k=viewer.entities.add({polyline:{show:sh,positions:pos,width:[3,4,5][cls]+Math.min(v.lvl,3),arcType:C.ArcType.NONE,material:core.withAlpha(1),depthFailMaterial:core.withAlpha(1)}});k.iv=v}
   v.mid=at(h,(v.f+v.t)/2)}
 // unlit, full-colour interval tubes (like the earlier viewer)
 const tubes=scene.primitives.add(new C.Primitive({geometryInstances:tubeInst,appearance:new C.PerInstanceColorAppearance({translucent:false,fragmentShaderSource:SOLID_FS}),asynchronous:false,releaseGeometryInstances:false}));
@@ -265,7 +265,7 @@ for(const v of D.ivs){if(v.g<1)continue;if(D.ivs.some(o=>o!==v&&o.h===v.h&&o.g>=
   const m3=new C.Matrix3(u.x,w.x,d.x,u.y,w.y,d.y,u.z,w.z,d.z);
   const cc=C.Color.fromCssColorString(col(v.g));
   const e=viewer.entities.add({position:v.mid,orientation:C.Quaternion.fromRotationMatrix(m3),
-    ellipsoid:{show:new C.CallbackProperty(()=>h.td*prog[h.id]>=v.t&&(!focusH||focusH===h.id),false),radii:new C.Cartesian3(rad,rad,along),material:cc.withAlpha(.15),outline:false,slicePartitions:14,stackPartitions:10,subdivisions:48}});
+    ellipsoid:{show:new C.CallbackProperty(()=>h.td*prog[h.id]>=v.t&&(!focusH||focusH===h.id),false),radii:new C.Cartesian3(rad,rad,along),material:cc.withAlpha(.4),outline:false,slicePartitions:14,stackPartitions:10,subdivisions:48}});
   e.iv=v;shells.push(e)}
 $('tShells').onchange=e=>shells.forEach(s=>s.show=e.target.checked);
 // ---- places
@@ -400,7 +400,7 @@ function buildFocus(h){clearFocus();const add=o=>{const e=viewer.entities.add(o)
   for(let d=step;d<L-step*.2;d+=step){const a0=at(h,d),a1=side(d);add({polyline:{positions:[a0,a1],width:1.2,arcType:C.ArcType.NONE,material:C.Color.WHITE.withAlpha(.45),depthFailMaterial:C.Color.WHITE.withAlpha(.3)}});lab(a1,d+' m')}
   lab(at(h,L),(h.note?'drawn to ':'end of hole · ')+fmt(L)+' m',{pixelOffset:new C.Cartesian2(0,12),horizontalOrigin:C.HorizontalOrigin.CENTER,verticalOrigin:C.VerticalOrigin.TOP})}
 function enterHoleView(){if(hvSave)return;const t=globe.translucency;hvSave={en:t.enabled,bf:t.backFaceAlpha,ff:t.frontFaceAlphaByDistance,fog:scene.fog.enabled};
-  t.enabled=true;t.backFaceAlpha=.16;t.frontFaceAlphaByDistance=new C.NearFarScalar(300,.35,6000,.8);scene.fog.enabled=false;dim(true);$('tGlobe').checked=true;document.body.classList.add('holeview')}
+  t.enabled=true;t.backFaceAlpha=.16;t.frontFaceAlphaByDistance=new C.NearFarScalar(300,.18,6000,.5);scene.fog.enabled=false;dim(true);$('tGlobe').checked=true;document.body.classList.add('holeview')}
 function exitHoleView(){if(!hvSave)return;const t=globe.translucency,s=hvSave;hvSave=null;t.enabled=s.en;t.backFaceAlpha=s.bf;t.frontFaceAlphaByDistance=s.ff;scene.fog.enabled=s.fog;dim(s.en);$('tGlobe').checked=s.en;
   clearFocus();focusH=null;selCall.on=false;document.body.classList.remove('holeview');cam.lookAtTransform(C.Matrix4.IDENTITY);
   if(mode==='tour'&&cur>=0){CH[cur].fly();(CH[cur].calls||[]).forEach(o=>o.on=true)}}
