@@ -212,10 +212,10 @@ D.holes.forEach((h,i)=>{const ht=Number.isFinite(carto[i].height)&&carto[i].heig
   const az=h.az*Math.PI/180,dp=h.dip*Math.PI/180;h.dir=new C.Cartesian3(Math.cos(dp)*Math.sin(az),Math.cos(dp)*Math.cos(az),Math.sin(dp));
   holes[h.id]=h;byP[h.p].push(h)});
 const at=(h,d)=>C.Matrix4.multiplyByPoint(h.enu,C.Cartesian3.multiplyByScalar(h.dir,d,new C.Cartesian3()),new C.Cartesian3());
-const grown={};const prog={};D.holes.forEach(h=>prog[h.id]=1);
+let focusH=null;const grown={};const prog={};D.holes.forEach(h=>prog[h.id]=1);
 const TRACE=C.Color.fromCssColorString('#F4F3F6');
 for(const h of D.holes){
-  h.ent=viewer.entities.add({polyline:{positions:new C.CallbackProperty(()=>[h.c,at(h,h.td*prog[h.id])],false),width:1.3,arcType:C.ArcType.NONE,material:TRACE.withAlpha(.55),depthFailMaterial:TRACE.withAlpha(.38)}});
+  h.ent=viewer.entities.add({polyline:{positions:new C.CallbackProperty(()=>[h.c,at(h,h.td*prog[h.id])],false),width:1.3,arcType:C.ArcType.NONE,material:new C.ColorMaterialProperty(new C.CallbackProperty(()=>TRACE.withAlpha(focusH&&focusH!==h.id?.14:.55),false)),depthFailMaterial:new C.ColorMaterialProperty(new C.CallbackProperty(()=>TRACE.withAlpha(focusH&&focusH!==h.id?.1:.38),false))}});
   h.bit=viewer.entities.add({position:new C.CallbackProperty(()=>at(h,h.td*prog[h.id]),false),point:{show:new C.CallbackProperty(()=>prog[h.id]>0&&prog[h.id]<1,false),pixelSize:9,color:C.Color.fromCssColorString('#FFF4D6'),outlineColor:C.Color.fromCssColorString('#FF6A2A').withAlpha(.6),outlineWidth:5,disableDepthTestDistance:Number.POSITIVE_INFINITY}});
   h.cent=viewer.entities.add({position:h.c,point:{pixelSize:7,color:GOLD,outlineColor:C.Color.fromCssColorString('#0A0520'),outlineWidth:1.5,disableDepthTestDistance:Number.POSITIVE_INFINITY},
     label:{text:h.id,font:'600 12px Montserrat, Arial, sans-serif',fillColor:C.Color.WHITE,outlineColor:C.Color.fromCssColorString('#0A0520'),outlineWidth:3,style:C.LabelStyle.FILL_AND_OUTLINE,pixelOffset:new C.Cartesian2(8,-8),horizontalOrigin:C.HorizontalOrigin.LEFT,distanceDisplayCondition:new C.DistanceDisplayCondition(0,h.p==='Crown'?3200:700),disableDepthTestDistance:Number.POSITIVE_INFINITY}});
@@ -227,7 +227,7 @@ for(const v of D.ivs){const h=holes[v.h];v.lvl=D.ivs.filter(o=>o!==v&&o.h===v.h&
   const shape=[];for(let k=0;k<18;k++){const a=k/18*Math.PI*2;shape.push(new C.Cartesian2(Math.cos(a)*R,Math.sin(a)*R))}
   v.key={iv:v};
   tubeInst.push(new C.GeometryInstance({geometry:new C.PolylineVolumeGeometry({polylinePositions:pos,shapePositions:shape,cornerType:C.CornerType.ROUNDED,vertexFormat:C.PerInstanceColorAppearance.FLAT_VERTEX_FORMAT}),id:v.key,attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(cc),show:new C.ShowGeometryInstanceAttribute(true)}}));
-  const sh=new C.CallbackProperty(()=>h.td*prog[h.id]>=v.t,false);ivShow.push([v,h]);
+  const sh=new C.CallbackProperty(()=>h.td*prog[h.id]>=v.t&&(!focusH||focusH===h.id),false);ivShow.push([v,h]);
   v.lit=-1e9;const fl=()=>1+1.6*Math.max(0,1-(performance.now()-v.lit)/900);
   {const cls=v.g>=3?2:v.g>=1?1:0,bw=[12,18,26][cls]+Math.min(v.lvl,3)*[2,4,6][cls],gp=[.16,.14,.12][cls],ga=[.55,.85,1][cls],core=cc.brighten(.45,new C.Color());
    const g=viewer.entities.add({polyline:{show:sh,positions:pos,width:new C.CallbackProperty(()=>bw*fl(),false),arcType:C.ArcType.NONE,material:new C.PolylineGlowMaterialProperty({glowPower:gp,taperPower:1,color:cc.withAlpha(ga)}),depthFailMaterial:new C.PolylineGlowMaterialProperty({glowPower:gp,taperPower:1,color:cc.withAlpha(ga*.8)})}});g.iv=v;
@@ -236,7 +236,7 @@ for(const v of D.ivs){const h=holes[v.h];v.lvl=D.ivs.filter(o=>o!==v&&o.h===v.h&
 // unlit, full-colour interval tubes (like the earlier viewer)
 const tubes=scene.primitives.add(new C.Primitive({geometryInstances:tubeInst,appearance:new C.PerInstanceColorAppearance({flat:true,translucent:false}),asynchronous:false,releaseGeometryInstances:false}));
 const lastShow=new Map();
-scene.preRender.addEventListener(()=>{for(const [v,h] of ivShow){const on=h.td*prog[h.id]>=v.t;if(lastShow.get(v)===on)continue;if(on&&lastShow.has(v)&&prog[h.id]<1)v.lit=performance.now();lastShow.set(v,on);const a=tubes.getGeometryInstanceAttributes(v.key);if(a)a.show=C.ShowGeometryInstanceAttribute.toValue(on)}});
+scene.preRender.addEventListener(()=>{for(const [v,h] of ivShow){const on=h.td*prog[h.id]>=v.t&&(!focusH||focusH===h.id);if(lastShow.get(v)===on)continue;if(on&&lastShow.has(v)&&prog[h.id]<1)v.lit=performance.now();lastShow.set(v,on);const a=tubes.getGeometryInstanceAttributes(v.key);if(a)a.show=C.ShowGeometryInstanceAttribute.toValue(on)}});
 // mineralized-zone halos: one translucent shell per outermost interval of >= 1 g/t, stretched along the hole
 const shells=[];
 for(const v of D.ivs){if(v.g<1)continue;if(D.ivs.some(o=>o!==v&&o.h===v.h&&o.g>=1&&o.f<=v.f&&o.t>=v.t&&(o.t-o.f)>(v.t-v.f)))continue;
@@ -247,7 +247,7 @@ for(const v of D.ivs){if(v.g<1)continue;if(D.ivs.some(o=>o!==v&&o.h===v.h&&o.g>=
   const m3=new C.Matrix3(u.x,w.x,d.x,u.y,w.y,d.y,u.z,w.z,d.z);
   const cc=C.Color.fromCssColorString(col(v.g));
   const e=viewer.entities.add({position:v.mid,orientation:C.Quaternion.fromRotationMatrix(m3),
-    ellipsoid:{show:new C.CallbackProperty(()=>h.td*prog[h.id]>=v.t,false),radii:new C.Cartesian3(rad,rad,along),material:cc.withAlpha(.15),outline:false,slicePartitions:14,stackPartitions:10,subdivisions:48}});
+    ellipsoid:{show:new C.CallbackProperty(()=>h.td*prog[h.id]>=v.t&&(!focusH||focusH===h.id),false),radii:new C.Cartesian3(rad,rad,along),material:cc.withAlpha(.15),outline:false,slicePartitions:14,stackPartitions:10,subdivisions:48}});
   e.iv=v;shells.push(e)}
 $('tShells').onchange=e=>shells.forEach(s=>s.show=e.target.checked);
 // ---- places
@@ -361,7 +361,7 @@ for(const h of D.holes){const vs=D.ivs.filter(v=>v.h===h.id);
     const out=[];let p=v.f;for(const c of ch){if(c.f>p+1e-6)out.push([p,c.f,rem]);out.push(...segs(c));p=c.t}if(v.t>p+1e-6)out.push([p,v.t,rem]);return out};
   PROF[h.id]=vs.filter(v=>!v.par).sort((a,b)=>a.f-b.f).flatMap(segs)}
 const comp=(id,a,b)=>{let gm=0,L=0;for(const [f,t,g] of PROF[id]){const o=Math.min(b,t)-Math.max(a,f);if(o>0){gm+=o*g;L+=o}}return{L,g:L>0?gm/L:0,gm,gap:Math.max(0,(b-a)-L)}};
-let focusH=null,focusEnts=[],hvSave=null,sel=null,selEnt=null;
+let focusEnts=[],hvSave=null,sel=null,selEnt=null;
 const selCall={d:document.createElement('div'),v:{mid:null},on:false};selCall.d.className='call sel';$('calls').appendChild(selCall.d);calls.push(selCall);
 function holeCamera(h){const L=Math.max(40,h.td);const here=C.Math.toDegrees(cam.heading);
   const vert=Math.abs(h.dip)>85,opts=[h.az+90,h.az-90];
