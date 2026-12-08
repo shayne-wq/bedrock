@@ -286,7 +286,7 @@ placeLabel('CROWN',cC[1]+.035,cC[0],'',true);placeLabel('ELECTRUM',cE[1]-.012,cE
 const findIv=(h,f,t)=>{const v=D.ivs.find(v=>v.h===h&&v.f===f&&v.t===t);if(!v)throw new Error('missing '+h+' '+f);return v};
 const line=v=>`${fmt(v.L)} m @ ${fmt(v.gs)} g/t ${v.u}`;
 const calls=[];
-const callout=(v,inc,extra='')=>{const d=document.createElement('div');d.className='call';d.innerHTML=`<span>${esc(v.h)} · from ${fmt(v.f.toFixed(2))} m</span><b>${esc(line(v))}</b>`+inc.map(i=>`<div class="in">incl. ${esc(line(i))}</div>`).join('')+extra;$('calls').appendChild(d);const o={d,v,on:false};calls.push(o);return o};
+const callout=(v,inc,extra='')=>{const d=document.createElement('div');d.className='call';d.innerHTML=`<span>${esc(v.h)} · from ${fmt(v.f.toFixed(2))} m</span><b>${esc(line(v))}</b>`+inc.map(i=>`<div class="in">incl. ${esc(line(i))}</div>`).join('')+extra;$('calls').appendChild(d);const a=inc.length?inc.reduce((x,y)=>y.g>x.g?y:x):v;const o={d,v,a,on:false};calls.push(o);return o};
 const I=findIv;
 const c03=callout(I('OR-26-03',114.45,522),[I('OR-26-03',222,301.5),I('OR-26-03',222,247.5),I('OR-26-03',222,237)]);
 const c07=callout(I('OR-26-07',786.65,855),[I('OR-26-07',849.1,855),I('OR-26-07',852.8,854),I('OR-26-07',852.8,853.3)]);
@@ -296,7 +296,7 @@ const c08b=callout(I('EL-23-08',132,147),[I('EL-23-08',146.5,147)]);
 const c01=callout(I('EL-23-01',178.5,289.5),[I('EL-23-01',196.5,258),I('EL-23-01',240.7,258)]);
 const v16=I('EL-24-16',172.85,173.3);const c16=callout(v16,[],`<div class="in">${esc(fmt(v16.ag))} g/t Ag</div>`);
 const toWin=C.SceneTransforms.worldToWindowCoordinates||C.SceneTransforms.wgs84ToWindowCoordinates;
-scene.postRender.addEventListener(()=>{for(const o of calls){if(!o.on){o.d.style.display='none';continue}const p=toWin(scene,o.v.mid);if(!p){o.d.style.display='none';continue}o.d.style.display='block';o.d.style.left=(p.x+64)+'px';o.d.style.top=(p.y-o.d.offsetHeight/2)+'px'}});
+scene.postRender.addEventListener(()=>{for(const o of calls){if(!o.on){o.d.style.display='none';continue}const p=toWin(scene,(o.a||o.v).mid);if(!p){o.d.style.display='none';continue}o.d.style.display='block';o.d.style.left=(p.x+64)+'px';o.d.style.top=(p.y-o.d.offsetHeight/2)+'px'}});
 // ---- floating tags: the best 1-2 intervals per hole (gram-metres), exact text from the CSV
 const gm=v=>parseFloat(v.L)*v.g;const tags=[];
 for(const h of D.holes){const vs=D.ivs.filter(v=>v.h===h.id);if(!vs.length)continue;
@@ -304,15 +304,15 @@ for(const h of D.holes){const vs=D.ivs.filter(v=>v.h===h.id);if(!vs.length)conti
   const inc=vs.filter(v=>v!==best&&v.f>=best.f&&v.t<=best.t&&v.g>=best.g*1.5).sort((a,b)=>b.g-a.g)[0];
   const rest=vs.filter(v=>v.t<=best.f||v.f>=best.t);const sec=rest.length?rest.reduce((a,b)=>gm(b)>gm(a)?b:a):null;
   for(const [v,i] of [[best,inc],[sec&&gm(sec)>=gm(best)*.15?sec:null,null]]){if(!v)continue;
-    const d=document.createElement('div');d.className='tag';d.style.setProperty('--tc',col(v.g));
+    const d=document.createElement('div');d.className='tag';d.style.setProperty('--tc',col((i||v).g));
     d.innerHTML=`<span>${esc(v.h)} · ${fmt(v.f.toFixed(2))} m</span><b>${esc(line(v))}</b>`+(i?`<div class="in">incl. ${esc(line(i))}</div>`:'');
-    $('calls').appendChild(d);tags.push({d,v,h,w:gm(v),lim:h.p==='Crown'?6000:2600})}}
+    $('calls').appendChild(d);tags.push({d,v,a:i||v,h,w:gm(v),lim:h.p==='Crown'?6000:2600})}}
 tags.sort((a,b)=>b.w-a.w);
 scene.postRender.addEventListener(()=>{const on=focusH||mode==='explore'||(cur>=0&&CH[cur].tags),placed=[];
   for(const o of calls)if(o.d.style.display==='block'){const r=o.d.getBoundingClientRect();placed.push([r.left-70,r.top,r.right,r.bottom])}
   const camP=cam.positionWC;let shown=0;
-  for(const t of tags){const d=t.d;const ok=on&&(!focusH||t.h.id===focusH)&&shown<(MOB?4:14)&&t.h.td*prog[t.h.id]>=t.v.t&&C.Cartesian3.distance(camP,t.v.mid)<t.lim;
-    const p=ok&&toWin(scene,t.v.mid);if(!p||p.x<0||p.y<60||p.x>innerWidth||p.y>innerHeight-60){d.style.display='none';continue}
+  for(const t of tags){const d=t.d;const ok=on&&(!focusH||t.h.id===focusH)&&shown<(MOB?4:14)&&t.h.td*prog[t.h.id]>=t.a.t&&C.Cartesian3.distance(camP,t.a.mid)<t.lim;
+    const p=ok&&toWin(scene,t.a.mid);if(!p||p.x<0||p.y<60||p.x>innerWidth||p.y>innerHeight-60){d.style.display='none';continue}
     d.style.display='block';const w=d.offsetWidth,hh=d.offsetHeight;let flip=p.x+48+w>innerWidth-(MOB?10:270);
     let x=flip?p.x-48-w:p.x+48,y=p.y-hh/2;const R=flip?[x,y,p.x+4,y+hh]:[p.x-4,y,x+w,y+hh];
     if(placed.some(q=>R[0]<q[2]&&R[2]>q[0]&&R[1]<q[3]&&R[3]>q[1])){d.style.display='none';continue}
