@@ -398,13 +398,13 @@ function setSel(a,b,fromInput){const h=holes[focusH];if(!h)return;a=Math.max(0,M
   selCall.v={mid:at(h,(a+b)/2)};selCall.d.innerHTML=`<span>Your interval · ${esc(focusH)}</span><b>${r.L>0?esc(fmt(r.L.toFixed(2))+' m @ '+r.g.toFixed(2)+' g/t '+u):'No reported grade'}</b><div class="in">${fmt(a.toFixed(2))}–${fmt(b.toFixed(2))} m</div>`;selCall.on=true}
 const HG={W:372,H:230,pl:40,pr:10,pt:8,pb:8};
 function drawLog(){const h=holes[focusH];if(!h)return;const {W,H,pl,pr,pt,pb}=HG,pw=W-pl-pr,ph=H-pt-pb,y=d=>pt+d/h.td*ph;
-  const segs=PROF[h.id],gmax=Math.max(1,...segs.map(s=>s[2]));const x=g=>Math.max(1.5,Math.sqrt(g/gmax)*pw);
+  const segs=PROF[h.id],gmax=Math.max(1,...segs.map(s=>s[2]));const x=g=>Math.max(4,Math.log10(1+g)/Math.log10(1+gmax)*pw);
   const step=h.td>620?100:h.td>260?50:25;let o=`<rect x="${pl}" y="${pt}" width="${pw}" height="${ph}" fill="#ffffff05"/>`;
   for(let d=0;d<=h.td;d+=step)o+=`<line x1="${pl}" x2="${W-pr}" y1="${y(d)}" y2="${y(d)}" stroke="#ffffff14"/><text x="${pl-5}" y="${y(d)+3}" text-anchor="end" font-size="9" fill="#9A95B4" font-family="Montserrat,Arial">${d}</text>`;
   o+=`<line x1="${pl}" x2="${pl}" y1="${pt}" y2="${pt+ph}" stroke="#F4F3F6" stroke-opacity=".5"/>`;
   for(const [f,t,g] of segs)o+=`<rect x="${pl}" y="${y(f).toFixed(1)}" width="${x(g).toFixed(1)}" height="${Math.max(1.4,y(t)-y(f)).toFixed(1)}" fill="${col(g)}"/>`;
   if(sel)o+=`<rect x="${pl-4}" y="${y(sel[0]).toFixed(1)}" width="${pw+8}" height="${Math.max(2,y(sel[1])-y(sel[0])).toFixed(1)}" fill="#ffffff1c" stroke="#fff" stroke-width="1.2"/>`;
-  o+=`<text x="${W-pr}" y="${H-pb-4}" text-anchor="end" font-size="9" fill="#9A95B4" font-family="Montserrat,Arial">width = grade (0 – ${fmt(gmax.toFixed(1))} g/t)</text>`;
+  o+=`<text x="${W-pr}" y="${H-pb-4}" text-anchor="end" font-size="9" fill="#9A95B4" font-family="Montserrat,Arial">width = grade, log scale (to ${fmt(gmax.toFixed(1))} g/t)</text>`;
   const sv=$('hg');sv.setAttribute('viewBox',`0 0 ${W} ${H}`);sv.innerHTML=o}
 {const sv=$('hg');let a0=null;const dAt=e=>{const h=holes[focusH],r=sv.getBoundingClientRect(),yy=(e.clientY-r.top)/r.height*HG.H;let d=(yy-HG.pt)/(HG.H-HG.pt-HG.pb)*h.td;d=Math.max(0,Math.min(h.td,d));
     const tol=6/(r.height)*h.td*(HG.H/(HG.H-HG.pt-HG.pb));let best=null;for(const [f,t] of PROF[focusH])for(const q of [f,t])if(Math.abs(q-d)<tol&&(best===null||Math.abs(q-d)<Math.abs(best-d)))best=q;return best!==null?best:Math.round(d*10)/10};
