@@ -145,9 +145,9 @@ viewer.cesiumWidget.creditContainer.style.display='block';
 // ---- tenure outlines
 const ring=r=>C.Cartesian3.fromDegreesArray(r.flat());
 const GOLD=C.Color.fromCssColorString('#D9B759');
-const ZC={Orion:'#D9B759',Delta:'#FF5067','Mackie East':'#F2A65A','Mackie West':'#5FD3A8',Fairweather:'#6FB6F2','High North':'#A88BFF',Electrum:'#F4E27A'};
+const zoneFills=[];const ZC={Orion:'#D9B759',Delta:'#FF5067','Mackie East':'#F2A65A','Mackie West':'#5FD3A8',Fairweather:'#6FB6F2','High North':'#A88BFF',Electrum:'#F4E27A'};
 for(const [z,o] of Object.entries(D.zones)){const zc=C.Color.fromCssColorString(ZC[z]||'#D9B759');for(const r of o.r){
-  viewer.entities.add({polygon:{hierarchy:ring(r),material:zc.withAlpha(.2),classificationType:C.ClassificationType.TERRAIN}});
+  zoneFills.push(viewer.entities.add({polygon:{hierarchy:ring(r),material:zc.withAlpha(.2),classificationType:C.ClassificationType.TERRAIN}}));
   viewer.entities.add({polyline:{positions:ring(r),width:3,material:zc,clampToGround:true}})}
   if(z==='Electrum')continue;const r0=o.r[0];let x=0,y=0;r0.slice(1).forEach(p=>{x+=p[0];y+=p[1]});x/=r0.length-1;y/=r0.length-1;
   viewer.entities.add({position:C.Cartesian3.fromDegrees(x,y),label:{text:z.toUpperCase(),font:'800 13px Montserrat, Arial, sans-serif',fillColor:zc,outlineColor:C.Color.fromCssColorString('#0A0520'),outlineWidth:4,style:C.LabelStyle.FILL_AND_OUTLINE,heightReference:C.HeightReference.CLAMP_TO_GROUND,distanceDisplayCondition:new C.DistanceDisplayCondition(3000,16000),disableDepthTestDistance:Number.POSITIVE_INFINITY}})}
@@ -160,7 +160,7 @@ const nbEnts=[];for(const [k,o] of Object.entries(D.nbc))for(const r of o.r){
 $('tNb').onchange=e=>nbEnts.forEach(n=>n.show=e.target.checked);
 const claimEnts=D.claims.map(r=>viewer.entities.add({show:false,polyline:{positions:ring(r),width:1.2,material:C.Color.fromCssColorString('#EBDDAF').withAlpha(.7),clampToGround:true}}));
 $('tClaims').onchange=e=>claimEnts.forEach(c=>c.show=e.target.checked);
-const dim=on=>{const b=viewer.imageryLayers.get(0);b.brightness=on?.72:1;b.contrast=on?1.15:1};
+const dim=on=>{zoneFills.forEach(z=>z.show=!on);const b=viewer.imageryLayers.get(0);b.brightness=on?.72:1;b.contrast=on?1.15:1};
 $('tGlobe').onchange=e=>{globe.translucency.enabled=e.target.checked;dim(e.target.checked)};
 // ---- holes: hang collars on the terrain surface
 $('lp').textContent='Placing drill collars on the terrain…';
@@ -182,7 +182,7 @@ for(const h of D.holes){
 const tubeInst=[],ivShow=[];
 for(const v of D.ivs){const h=holes[v.h];v.lvl=D.ivs.filter(o=>o!==v&&o.h===v.h&&o.f<=v.f&&o.t>=v.t&&(o.t-o.f)>(v.t-v.f)).length;
   const cc=C.Color.fromCssColorString(col(v.g));
-  const R=(h.p==='Crown'?[13,19,25,31]:[3.6,5.2,6.8,8.4])[Math.min(v.lvl,3)];const pos=[at(h,v.f),at(h,Math.max(v.t,v.f+.6))];
+  const R=(h.p==='Crown'?[20,28,36,44]:[3.6,5.2,6.8,8.4])[Math.min(v.lvl,3)];const pos=[at(h,v.f),at(h,Math.max(v.t,v.f+.6))];
   const shape=[];for(let k=0;k<18;k++){const a=k/18*Math.PI*2;shape.push(new C.Cartesian2(Math.cos(a)*R,Math.sin(a)*R))}
   v.key={iv:v};
   tubeInst.push(new C.GeometryInstance({geometry:new C.PolylineVolumeGeometry({polylinePositions:pos,shapePositions:shape,cornerType:C.CornerType.ROUNDED,vertexFormat:C.PerInstanceColorAppearance.FLAT_VERTEX_FORMAT}),id:v.key,attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(cc),show:new C.ShowGeometryInstanceAttribute(true)}}));
@@ -204,7 +204,7 @@ for(const v of D.ivs){if(v.g<1)continue;if(D.ivs.some(o=>o!==v&&o.h===v.h&&o.g>=
   const m3=new C.Matrix3(u.x,w.x,d.x,u.y,w.y,d.y,u.z,w.z,d.z);
   const cc=C.Color.fromCssColorString(col(v.g));
   const e=viewer.entities.add({position:v.mid,orientation:C.Quaternion.fromRotationMatrix(m3),show:new C.CallbackProperty(()=>h.td*prog[h.id]>=v.t,false),
-    ellipsoid:{radii:new C.Cartesian3(rad,rad,along),material:cc.withAlpha(.2),outline:true,outlineColor:cc.withAlpha(.45),slicePartitions:14,stackPartitions:10,subdivisions:48}});
+    ellipsoid:{radii:new C.Cartesian3(rad,rad,along),material:cc.withAlpha(.26),outline:true,outlineColor:cc.withAlpha(.55),slicePartitions:14,stackPartitions:10,subdivisions:48}});
   e.iv=v;shells.push(e)}
 $('tShells').onchange=e=>shells.forEach(s=>s.show=e.target.checked?new C.CallbackProperty(()=>{const v=s.iv,h=holes[v.h];return h.td*prog[h.id]>=v.t},false):false);
 // ---- places
@@ -245,10 +245,10 @@ const sphere=(pts,r)=>new C.BoundingSphere(C.BoundingSphere.fromPoints(pts).cent
 const holePts=p=>byP[p].flatMap(h=>[h.c,at(h,h.td)]);
 const CH=[
  {k:'Golden Triangle, British Columbia',h:'Two properties on the KSM–Treaty Creek trend',p:'Goldstorm holds 50 mineral tenures in two blocks north of Stewart, BC. Its Orion Spine at Crown is described as on trend with the KSM and Treaty Creek deposits to the north.',b:`16,469 ha<small>BC Mineral Titles Online, 50 tenures</small>`,fly:()=>cam.flyTo({destination:C.Cartesian3.fromDegrees(-130.02,55.93,26000),orientation:{heading:deg(-18),pitch:deg(-24)},duration:3.5}),glob:false},
- {k:'Crown',h:'A district-scale land package',p:`Crown is made up of six zones just south of KSM and Brucejack: Orion, Delta, Mackie East, Mackie West, Fairweather and High North. All ${byP.Crown.length} holes drilled in 2026 sit in the Orion zone.`,b:`${ha(crownHa)} ha<small>${D.claims.length-8} tenures · ${byP.Crown.length} holes drilled in 2026</small>`,fly:()=>cam.flyTo({destination:C.Cartesian3.fromDegrees(cC[0]+.02,cC[1]-.2,9500),orientation:{heading:deg(-8),pitch:deg(-30)},duration:3.5}),glob:false},
- {k:'Crown · Orion Spine',h:`${byP.Crown.length} holes beneath the ridge`,p:'Mineralization follows near-vertical shear zones traced 1.4 km north, along the western edge of a 1.2 km IP chargeability anomaly. The ground goes see-through so the holes show.',b:'',fly:()=>fs(sphere(holePts('Crown'),650),-35,-14,2300),glob:true,grow:'Crown'},
- {k:'Crown · OR-26-03 · discovery hole',h:`${fmt(v03.L)} m of continuous mineralization`,p:`Drilled at azimuth ${holes['OR-26-03'].az}°, dip ${holes['OR-26-03'].dip}°. The silver-rich core sits between 222 and 301.5 m.`,b:`${line(v03)}<small>including ${line(v03i)}</small>`,fly:()=>fs(new C.BoundingSphere(at(holes['OR-26-03'],318),300),-120,-10,1500),glob:true,calls:[c03]},
- {k:'Crown · OR-26-07',h:'High-grade gold-silver 853 m downhole',p:'The bottom of OR-26-07 cut a broad zone with a bonanza-grade core. Near surface, the same hole intersected copper-rich mineralization in the Copernicus Zone.',b:`${line(v07i)}<small>within ${line(v07)}</small>`,fly:()=>fs(new C.BoundingSphere(at(holes['OR-26-07'],430),500),-20,-8,2100),glob:true,calls:[c07,cCop]},
+ {k:'Crown',h:'A district-scale land package',p:`Crown is made up of six zones just south of KSM and Brucejack: Orion, Delta, Mackie East, Mackie West, Fairweather and High North. All ${byP.Crown.length} holes drilled in 2026 sit in the Orion zone.`,b:`${ha(crownHa)} ha<small>${D.claims.length-8} tenures · ${byP.Crown.length} holes drilled in 2026</small>`,fly:()=>fs(sphere(Object.entries(D.zones).filter(([z])=>z!=='Electrum').flatMap(([,o])=>o.r[0].map(p=>C.Cartesian3.fromDegrees(p[0],p[1],1200))),9000),0,-48,30000),glob:false},
+ {k:'Crown · Orion Spine',h:`${byP.Crown.length} holes beneath the ridge`,p:'Mineralization follows near-vertical shear zones traced 1.4 km north, along the western edge of a 1.2 km IP chargeability anomaly. The ground goes see-through so the holes show.',b:'',fly:()=>fs(sphere(holePts('Crown'),650),-35,-26,2700),glob:true,grow:'Crown'},
+ {k:'Crown · OR-26-03 · discovery hole',h:`${fmt(v03.L)} m of continuous mineralization`,p:`Drilled at azimuth ${holes['OR-26-03'].az}°, dip ${holes['OR-26-03'].dip}°. The silver-rich core sits between 222 and 301.5 m.`,b:`${line(v03)}<small>including ${line(v03i)}</small>`,fly:()=>fs(new C.BoundingSphere(at(holes['OR-26-03'],318),300),-120,-18,1700),glob:true,calls:[c03]},
+ {k:'Crown · OR-26-07',h:'High-grade gold-silver 853 m downhole',p:'The bottom of OR-26-07 cut a broad zone with a bonanza-grade core. Near surface, the same hole intersected copper-rich mineralization in the Copernicus Zone.',b:`${line(v07i)}<small>within ${line(v07)}</small>`,fly:()=>fs(new C.BoundingSphere(at(holes['OR-26-07'],430),500),-20,-16,2300),glob:true,calls:[c07,cCop]},
  {k:'Electrum',h:`${byP.Electrum.length} holes around the historic East Gold Mine`,p:'Electrum’s eight tenures total 650 ha. Drilling from 2023 to 2025 tested the East Gold area and Sections A–C, the Dome stockwork and the LP Zone.',b:'650 ha<small>8 tenures · drilled 2023–2025</small>',fly:()=>fs(sphere(holePts('Electrum'),420),-40,-22,1500),glob:true,grow:'Electrum'},
  {k:'Electrum · EL-23-08 · Section B',h:'Bonanza gold from 8 m downhole',p:`The standout Section B hole starts in high grade near surface and returns ${line(I('EL-23-08',132,147))} deeper in the hole.`,b:`${line(v08)}<small>including ${line(v08i)}</small>`,fly:()=>fs(new C.BoundingSphere(at(holes['EL-23-08'],80),130),-110,-12,560),glob:true,calls:[c08,c08b]},
  {k:'Electrum · EL-23-01 · Dome stockwork',h:'A wide stockwork zone at Dome',p:'EL-23-01 returned more than 100 m of continuous gold mineralization in the Dome stockwork, with higher-grade cores inside it.',b:`${line(v01)}<small>including ${line(I('EL-23-01',240.7,258))}</small>`,fly:()=>fs(new C.BoundingSphere(v01.mid,160),-60,-8,620),glob:true,calls:[c01]},
