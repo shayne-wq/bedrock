@@ -77,6 +77,13 @@ body.explore .card{display:none}body.explore .hint{display:block}
 #load div{text-align:center}#load p{color:var(--mute);font-size:13px}
 #err{display:none;position:fixed;inset:0;z-index:30;background:var(--navy);place-items:center;text-align:center;padding:24px}
 @media(max-width:760px){.legend{display:none}.call{display:none!important}.card{left:12px;bottom:128px;width:calc(100vw - 24px);padding:14px 16px}.card h2{font-size:20px}.card p{font-size:13px}.foot{display:none}.brand .t{display:none}.bar{left:12px;bottom:14px}.top{padding:12px}.dots button{width:24px}.dots button::after{width:16px}}
+.vig{position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at 55% 45%,transparent 55%,rgba(10,5,32,.55) 100%)}
+.legend{width:210px!important;padding:12px 14px!important;background:#0A0520c4!important;border-color:rgba(217,183,89,.22)!important}
+.legend #lg{display:grid;grid-template-columns:1fr 1fr;column-gap:8px}
+.legend summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--gold);margin-top:10px;list-style:none}
+.legend summary::before{content:"+ "}.legend details[open] summary::before{content:"\2013 "}
+.card{background:linear-gradient(180deg,#0A0520f2,#0A0520d9)!important;border:1px solid rgba(217,183,89,.22)!important;border-top:3px solid var(--gold)!important;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.call{border-left:2px solid var(--gold);background:linear-gradient(90deg,#0A0520f2,#0A0520cc)!important;box-shadow:0 10px 30px rgba(0,0,0,.4)}
 </style>
 </head>
 <body>
@@ -91,7 +98,8 @@ body.explore .card{display:none}body.explore .hint{display:block}
 <aside class="legend" aria-label="Legend">
   <h4>Interval grade (g/t)</h4>
   <div id="lg"></div>
-  <h4 style="margin-top:12px">Goldstorm zones</h4>
+  <details id="lgd"><summary>Zones &amp; layers</summary>
+  <h4 style="margin-top:10px">Goldstorm zones</h4>
   <div id="lgz"></div>
   <div class="row ol"><i style="border-top-style:dashed;border-color:#E9E6F5"></i>Neighbouring claims</div>
   <p>Crown: gold equivalent (AuEq) as reported. Electrum: gold (Au) only. Thicker bars are “including” intervals. Halos wrap each interval of 1 g/t or more; they are illustrative, not a modelled resource.</p>
@@ -99,7 +107,9 @@ body.explore .card{display:none}body.explore .hint{display:block}
   <label><input type="checkbox" id="tNb" checked> Neighbouring claims</label>
   <label><input type="checkbox" id="tShells" checked> Mineralized-zone halos</label>
   <label><input type="checkbox" id="tGlobe"> See-through ground</label>
+  </details>
 </aside>
+<div class="vig" aria-hidden="true"></div>
 <div class="hint">Drag to orbit · scroll to zoom · right-drag to tilt · click a hole for its intervals</div>
 <section class="card" id="card" aria-live="polite"><div class="k" id="cK"></div><h2 id="cH"></h2><p id="cP"></p><div class="big" id="cB"></div></section>
 <nav class="bar" aria-label="Tour">
@@ -132,12 +142,13 @@ try{viewer=new C.Viewer('cz',{baseLayer:new C.ImageryLayer(imagery),terrainProvi
 catch(e){$('err').style.display='grid';return}
 const scene=viewer.scene,globe=scene.globe,cam=viewer.camera;
 viewer.clock.currentTime=C.JulianDate.fromIso8601('2026-08-20T21:30:00Z');viewer.clock.shouldAnimate=false;
-scene.skyAtmosphere.show=true;globe.enableLighting=true;globe.dynamicAtmosphereLighting=true;globe.showGroundAtmosphere=true;scene.fog.enabled=true;scene.fog.density=1.2e-4;
+scene.skyAtmosphere.show=true;globe.enableLighting=true;globe.dynamicAtmosphereLighting=true;globe.showGroundAtmosphere=true;scene.fog.enabled=true;scene.fog.density=2.2e-4;scene.fog.minimumBrightness=.02;scene.skyAtmosphere.hueShift=-.04;scene.skyAtmosphere.brightnessShift=-.25;scene.skyAtmosphere.saturationShift=-.2;
 const MOBILE=matchMedia('(max-width:760px)').matches;viewer.resolutionScale=Math.min(devicePixelRatio||1,2);viewer.useBrowserRecommendedResolution=false;
 scene.highDynamicRange=false;scene.msaaSamples=MOBILE?2:4;scene.postProcessStages.fxaa.enabled=true;
-globe.maximumScreenSpaceError=1.5;globe.tileCacheSize=600;globe.baseColor=C.Color.fromCssColorString('#4E4A43');
-// mute snow/glacier: knock out near-white imagery so the rock-grey base shows through
-{const L0=viewer.imageryLayers.get(0);L0.colorToAlpha=new C.Color(.93,.95,.97,1);L0.colorToAlphaThreshold=.5;L0.saturation=.9;window.__gsv=viewer}
+globe.maximumScreenSpaceError=1.5;globe.tileCacheSize=600;globe.baseColor=C.Color.fromCssColorString('#0A0520');
+// moody "data-forward" basemap: darkened, desaturated satellite + hillshade relief (snow reads as soft grey, not glare)
+{const L0=viewer.imageryLayers.get(0);L0.brightness=.62;L0.contrast=1.25;L0.saturation=.55;L0.gamma=.85;window.__gsv=viewer;
+ C.ArcGisMapServerImageryProvider.fromUrl('https://services.arcgisonline.com/arcgis/rest/services/Elevation/World_Hillshade/MapServer').then(hp=>{const hl=viewer.imageryLayers.addImageryProvider(hp,1);hl.alpha=.32;hl.brightness=.9}).catch(()=>{})}
 const ao=scene.postProcessStages.ambientOcclusion;if(ao){ao.enabled=false}
 const bl=scene.postProcessStages.bloom;bl.enabled=false;bl.uniforms.contrast=119;bl.uniforms.brightness=-0.35;bl.uniforms.glowOnly=false;bl.uniforms.delta=1;bl.uniforms.sigma=2.2;bl.uniforms.stepSize=1;
 globe.depthTestAgainstTerrain=true;
@@ -149,8 +160,9 @@ const ring=r=>C.Cartesian3.fromDegreesArray(r.flat());
 const GOLD=C.Color.fromCssColorString('#D9B759');
 const zoneFills=[];const ZC={Orion:'#D9B759',Delta:'#FF5067','Mackie East':'#F2A65A','Mackie West':'#5FD3A8',Fairweather:'#6FB6F2','High North':'#A88BFF',Electrum:'#F4E27A'};
 for(const [z,o] of Object.entries(D.zones)){const zc=C.Color.fromCssColorString(ZC[z]||'#D9B759');for(const r of o.r){
-  zoneFills.push(viewer.entities.add({polygon:{hierarchy:ring(r),material:zc.withAlpha(.2),classificationType:C.ClassificationType.TERRAIN}}));
-  viewer.entities.add({polyline:{positions:ring(r),width:3,material:zc,clampToGround:true}})}
+  zoneFills.push(viewer.entities.add({polygon:{hierarchy:ring(r),material:zc.withAlpha(.1),classificationType:C.ClassificationType.TERRAIN}}));
+  viewer.entities.add({polyline:{positions:ring(r),width:9,material:new C.PolylineGlowMaterialProperty({glowPower:.35,taperPower:1,color:zc.withAlpha(.9)}),clampToGround:true}});
+  viewer.entities.add({polyline:{positions:ring(r),width:1.6,material:C.Color.WHITE.withAlpha(.85),clampToGround:true}})}
   if(z==='Electrum')continue;const r0=o.r[0];let x=0,y=0;r0.slice(1).forEach(p=>{x+=p[0];y+=p[1]});x/=r0.length-1;y/=r0.length-1;
   viewer.entities.add({position:C.Cartesian3.fromDegrees(x,y),label:{text:z.toUpperCase(),font:'800 13px Montserrat, Arial, sans-serif',fillColor:zc,outlineColor:C.Color.fromCssColorString('#0A0520'),outlineWidth:4,style:C.LabelStyle.FILL_AND_OUTLINE,heightReference:C.HeightReference.CLAMP_TO_GROUND,distanceDisplayCondition:new C.DistanceDisplayCondition(3000,16000),disableDepthTestDistance:Number.POSITIVE_INFINITY}})}
 $('lgz').innerHTML=Object.entries(D.zones).map(([z,o])=>`<div class="row ol"><i style="border-color:${ZC[z]}"></i>${esc(z)} · ${Math.round(o.ha).toLocaleString('en-US')} ha</div>`).join('');
@@ -179,7 +191,7 @@ const TRACE=C.Color.fromCssColorString('#F4F3F6');
 for(const h of D.holes){
   h.ent=viewer.entities.add({polyline:{positions:new C.CallbackProperty(()=>[h.c,at(h,h.td*prog[h.id])],false),width:2.4,arcType:C.ArcType.NONE,material:TRACE.withAlpha(.95),depthFailMaterial:TRACE.withAlpha(.8)}});
   h.cent=viewer.entities.add({position:h.c,point:{pixelSize:7,color:GOLD,outlineColor:C.Color.fromCssColorString('#0A0520'),outlineWidth:1.5,disableDepthTestDistance:Number.POSITIVE_INFINITY},
-    label:{text:h.id,font:'600 12px Montserrat, Arial, sans-serif',fillColor:C.Color.WHITE,outlineColor:C.Color.fromCssColorString('#0A0520'),outlineWidth:3,style:C.LabelStyle.FILL_AND_OUTLINE,pixelOffset:new C.Cartesian2(8,-8),horizontalOrigin:C.HorizontalOrigin.LEFT,distanceDisplayCondition:new C.DistanceDisplayCondition(0,h.p==='Crown'?5200:1500),disableDepthTestDistance:Number.POSITIVE_INFINITY}});
+    label:{text:h.id,font:'600 12px Montserrat, Arial, sans-serif',fillColor:C.Color.WHITE,outlineColor:C.Color.fromCssColorString('#0A0520'),outlineWidth:3,style:C.LabelStyle.FILL_AND_OUTLINE,pixelOffset:new C.Cartesian2(8,-8),horizontalOrigin:C.HorizontalOrigin.LEFT,distanceDisplayCondition:new C.DistanceDisplayCondition(0,h.p==='Crown'?3200:700),disableDepthTestDistance:Number.POSITIVE_INFINITY}});
   h.cent.hole=h.id}
 const tubeInst=[],ivShow=[];
 for(const v of D.ivs){const h=holes[v.h];v.lvl=D.ivs.filter(o=>o!==v&&o.h===v.h&&o.f<=v.f&&o.t>=v.t&&(o.t-o.f)>(v.t-v.f)).length;
@@ -206,7 +218,7 @@ for(const v of D.ivs){if(v.g<1)continue;if(D.ivs.some(o=>o!==v&&o.h===v.h&&o.g>=
   const m3=new C.Matrix3(u.x,w.x,d.x,u.y,w.y,d.y,u.z,w.z,d.z);
   const cc=C.Color.fromCssColorString(col(v.g));
   const e=viewer.entities.add({position:v.mid,orientation:C.Quaternion.fromRotationMatrix(m3),show:new C.CallbackProperty(()=>h.td*prog[h.id]>=v.t,false),
-    ellipsoid:{radii:new C.Cartesian3(rad,rad,along),material:cc.withAlpha(.26),outline:true,outlineColor:cc.withAlpha(.55),slicePartitions:14,stackPartitions:10,subdivisions:48}});
+    ellipsoid:{radii:new C.Cartesian3(rad,rad,along),material:cc.withAlpha(.18),outline:false,slicePartitions:14,stackPartitions:10,subdivisions:48}});
   e.iv=v;shells.push(e)}
 $('tShells').onchange=e=>shells.forEach(s=>s.show=e.target.checked?new C.CallbackProperty(()=>{const v=s.iv,h=holes[v.h];return h.td*prog[h.id]>=v.t},false):false);
 // ---- places
@@ -256,12 +268,14 @@ const CH=[
  {k:'Electrum · EL-23-01 · Dome stockwork',h:'A wide stockwork zone at Dome',p:'EL-23-01 returned more than 100 m of continuous gold mineralization in the Dome stockwork, with higher-grade cores inside it.',b:`${line(v01)}<small>including ${line(I('EL-23-01',240.7,258))}</small>`,fly:()=>fs(new C.BoundingSphere(v01.mid,160),-60,-8,620),glob:true,calls:[c01]},
  {k:'Electrum · EL-24-16 · LP Zone',h:'High-grade silver in the LP Zone',p:`A narrow vein in EL-24-16 returned ${fmt(v16.ag)} g/t silver with ${fmt(v16.gs)} g/t gold, alongside lead and zinc.`,b:`${fmt(v16.L)} m @ ${fmt(v16.ag)} g/t Ag<small>${fmt(v16.gs)} g/t Au, from ${fmt(v16.f.toFixed(2))} m</small>`,fly:()=>fs(new C.BoundingSphere(v16.mid,120),150,-10,520),glob:true,calls:[c16]}
 ];
-function fs(bs,hd,pt,r){cam.flyToBoundingSphere(bs,{offset:new C.HeadingPitchRange(deg(hd),deg(pt),r*(innerWidth<innerHeight?1.7:1)),duration:3})}
+let orbit=null;
+scene.preRender.addEventListener(()=>{if(orbit&&!matchMedia('(prefers-reduced-motion: reduce)').matches)cam.rotate(orbit,0.00035)});
+function fs(bs,hd,pt,r){orbit=null;cam.flyToBoundingSphere(bs,{offset:new C.HeadingPitchRange(deg(hd),deg(pt),r*(innerWidth<innerHeight?1.7:1)),duration:3.4,easingFunction:C.EasingFunction.QUINTIC_IN_OUT,complete:()=>{if(mode==='tour')orbit=C.Cartesian3.normalize(bs.center,new C.Cartesian3())}})}
 function startGrow(p){if(grown[p]||matchMedia('(prefers-reduced-motion: reduce)').matches)return;grown[p]=1;const hs=byP[p];hs.forEach(h=>prog[h.id]=0);const s=performance.now();
   const step=()=>{const k=Math.min((performance.now()-s)/3000,1);hs.forEach((h,i)=>prog[h.id]=Math.min(Math.max(k*1.4-i*.4/hs.length,0),1));if(k<1)requestAnimationFrame(step);else hs.forEach(h=>prog[h.id]=1)};requestAnimationFrame(step)}
 const card=$('card'),dots=$('dots');dots.innerHTML=CH.map((c,i)=>`<button aria-label="Chapter ${i+1}: ${esc(c.k)}"></button>`).join('');
 let cur=-1,playing=true,timer=null,mode='tour',spin=null;
-function go(i){cur=(i+CH.length)%CH.length;const c=CH[cur];
+function go(i){cur=(i+CH.length)%CH.length;const c=CH[cur];orbit=null;
   [...dots.children].forEach((b,j)=>b.setAttribute('aria-current',j===cur));
   card.classList.add('out');setTimeout(()=>{$('cK').textContent=`${cur+1} / ${CH.length} · ${c.k}`;$('cH').textContent=c.h;$('cP').textContent=c.p;$('cB').innerHTML=c.b;card.classList.remove('out')},250);
   calls.forEach(o=>o.on=false);setTimeout(()=>{if(CH[cur]===c)(c.calls||[]).forEach(o=>o.on=true)},3100);
@@ -274,7 +288,7 @@ const playB=$('play');playB.onclick=()=>{playing=!playing;playB.textContent=play
 function setMode(m){mode=m;document.body.classList.toggle('explore',m==='explore');$('mTour').setAttribute('aria-pressed',m==='tour');$('mExp').setAttribute('aria-pressed',m==='explore');if(m==='explore'){playing=false;playB.textContent='Play';clearTimeout(timer);calls.forEach(o=>o.on=false)}}
 $('mTour').onclick=()=>{setMode('tour');playing=true;playB.textContent='Pause';go(cur<0?0:cur)};$('mExp').onclick=()=>setMode('explore');
 addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(cur+1);if(e.key==='ArrowLeft')go(cur-1);if(e.key==='Escape')$('drawer').classList.remove('open')});
-const stopTour=()=>{if(mode==='tour'&&playing){playing=false;playB.textContent='Play';clearTimeout(timer)}};
+const stopTour=()=>{orbit=null;if(mode==='tour'&&playing){playing=false;playB.textContent='Play';clearTimeout(timer)}};
 viewer.canvas.addEventListener('pointerdown',stopTour);viewer.canvas.addEventListener('wheel',stopTour,{passive:true});
 // ---- hover + ledger
 const H=new C.ScreenSpaceEventHandler(viewer.canvas),tip=$('tip');
