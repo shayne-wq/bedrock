@@ -134,10 +134,10 @@ const scene=viewer.scene,globe=scene.globe,cam=viewer.camera;
 viewer.clock.currentTime=C.JulianDate.fromIso8601('2026-08-20T21:30:00Z');viewer.clock.shouldAnimate=false;
 scene.skyAtmosphere.show=true;globe.enableLighting=true;globe.dynamicAtmosphereLighting=true;globe.showGroundAtmosphere=true;scene.fog.enabled=true;scene.fog.density=1.2e-4;
 const MOBILE=matchMedia('(max-width:760px)').matches;viewer.resolutionScale=Math.min(devicePixelRatio||1,2);viewer.useBrowserRecommendedResolution=false;
-scene.highDynamicRange=true;scene.msaaSamples=MOBILE?2:4;scene.postProcessStages.fxaa.enabled=true;
+scene.highDynamicRange=false;scene.msaaSamples=MOBILE?2:4;scene.postProcessStages.fxaa.enabled=true;
 globe.maximumScreenSpaceError=1.5;globe.tileCacheSize=600;globe.baseColor=C.Color.fromCssColorString('#0A0520');
 const ao=scene.postProcessStages.ambientOcclusion;if(ao){ao.enabled=false}
-const bl=scene.postProcessStages.bloom;bl.enabled=!MOBILE;bl.uniforms.contrast=119;bl.uniforms.brightness=-0.35;bl.uniforms.glowOnly=false;bl.uniforms.delta=1;bl.uniforms.sigma=2.2;bl.uniforms.stepSize=1;
+const bl=scene.postProcessStages.bloom;bl.enabled=false;bl.uniforms.contrast=119;bl.uniforms.brightness=-0.35;bl.uniforms.glowOnly=false;bl.uniforms.delta=1;bl.uniforms.sigma=2.2;bl.uniforms.stepSize=1;
 globe.depthTestAgainstTerrain=true;
 globe.translucency.frontFaceAlphaByDistance=new C.NearFarScalar(400,.5,9000,.92);globe.translucency.backFaceAlpha=0;globe.undergroundColor=C.Color.fromCssColorString('#120C2E');
 scene.screenSpaceCameraController.enableCollisionDetection=false;
@@ -160,7 +160,7 @@ const nbEnts=[];for(const [k,o] of Object.entries(D.nbc))for(const r of o.r){
 $('tNb').onchange=e=>nbEnts.forEach(n=>n.show=e.target.checked);
 const claimEnts=D.claims.map(r=>viewer.entities.add({show:false,polyline:{positions:ring(r),width:1.2,material:C.Color.fromCssColorString('#EBDDAF').withAlpha(.7),clampToGround:true}}));
 $('tClaims').onchange=e=>claimEnts.forEach(c=>c.show=e.target.checked);
-const dim=on=>{zoneFills.forEach(z=>z.show=!on);const b=viewer.imageryLayers.get(0);b.brightness=on?.72:1;b.contrast=on?1.15:1};
+const dim=on=>{zoneFills.forEach(z=>z.show=!on);const b=viewer.imageryLayers.get(0);b.brightness=on?.8:1};
 $('tGlobe').onchange=e=>{globe.translucency.enabled=e.target.checked;dim(e.target.checked)};
 // ---- holes: hang collars on the terrain surface
 $('lp').textContent='Placing drill collars on the terrain…';
