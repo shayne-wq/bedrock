@@ -275,7 +275,7 @@ for(const h of D.holes){const vs=D.ivs.filter(v=>v.h===h.id);if(!vs.length)conti
   for(const [v,i] of [[best,inc],[sec&&gm(sec)>=gm(best)*.15?sec:null,null]]){if(!v)continue;
     const d=document.createElement('div');d.className='tag';d.style.setProperty('--tc',col(v.g));
     d.innerHTML=`<span>${esc(v.h)} · ${fmt(v.f.toFixed(2))} m</span><b>${esc(line(v))}</b>`+(i?`<div class="in">incl. ${esc(line(i))}</div>`:'');
-    $('calls').appendChild(d);tags.push({d,v,h,w:gm(v),lim:h.p==='Crown'?5200:1400})}}
+    $('calls').appendChild(d);tags.push({d,v,h,w:gm(v),lim:h.p==='Crown'?6000:2600})}}
 tags.sort((a,b)=>b.w-a.w);
 scene.postRender.addEventListener(()=>{const on=mode==='explore'||(cur>=0&&CH[cur].tags),placed=[];
   for(const o of calls)if(o.d.style.display==='block'){const r=o.d.getBoundingClientRect();placed.push([r.left-70,r.top,r.right,r.bottom])}
