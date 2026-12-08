@@ -84,6 +84,18 @@ body.explore .card{display:none}body.explore .hint{display:block}
 .legend summary::before{content:"+ "}.legend details[open] summary::before{content:"\2013 "}
 .card{background:linear-gradient(180deg,#0A0520f2,#0A0520d9)!important;border:1px solid rgba(217,183,89,.22)!important;border-top:3px solid var(--gold)!important;box-shadow:0 20px 60px rgba(0,0,0,.45)}
 .call{border-left:2px solid var(--gold);background:linear-gradient(90deg,#0A0520f2,#0A0520cc)!important;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.legend #lg{display:block!important}
+.legend i.cy{width:30px;height:10px;border-radius:5px}
+.legend i.hl{width:30px;height:0;border-top:1.5px solid rgba(244,243,246,.6);border-radius:0}
+.legend .row b{color:#fff;font-weight:700}
+.tag{position:fixed;z-index:3;pointer-events:none;background:linear-gradient(90deg,#0A0520f0,#0A0520c8);border-left:2px solid var(--tc,#EBC45C);padding:6px 10px;font:500 11px Montserrat,Arial,sans-serif;color:#C9C4DC;white-space:nowrap;display:none;box-shadow:0 8px 22px rgba(0,0,0,.35)}
+.tag b{display:block;font-size:13.5px;font-weight:800;color:#fff}
+.tag .in{color:var(--tc,#EBC45C);font-weight:600}
+.tag::before{content:"";position:absolute;left:-42px;top:50%;width:40px;border-top:1px solid var(--tc,#EBC45C)}
+.tag::after{content:"";position:absolute;left:-46px;top:calc(50% - 4px);width:8px;height:8px;border-radius:50%;background:var(--tc,#EBC45C);box-shadow:0 0 8px var(--tc,#EBC45C)}
+.tag.flip{border-left:0;border-right:2px solid var(--tc,#EBC45C)}
+.tag.flip::before{left:auto;right:-42px}.tag.flip::after{left:auto;right:-46px}
+#replay{border-color:var(--gold);color:var(--gold)}
 </style>
 </head>
 <body>
@@ -96,13 +108,13 @@ body.explore .card{display:none}body.explore .hint{display:block}
   <div class="seg" role="group" aria-label="Mode"><button id="mTour" aria-pressed="true">Tour</button><button id="mExp" aria-pressed="false">Explore</button></div>
 </div>
 <aside class="legend" aria-label="Legend">
-  <h4>Interval grade (g/t)</h4>
+  <h4>Mineralized intervals</h4>
   <div id="lg"></div>
   <details id="lgd"><summary>Zones &amp; layers</summary>
   <h4 style="margin-top:10px">Goldstorm zones</h4>
   <div id="lgz"></div>
   <div class="row ol"><i style="border-top-style:dashed;border-color:#E9E6F5"></i>Neighbouring claims</div>
-  <p>Crown: gold equivalent (AuEq) as reported. Electrum: gold (Au) only. Thicker bars are “including” intervals. Halos wrap each interval of 1 g/t or more; they are illustrative, not a modelled resource.</p>
+  <p>Crown: gold equivalent (AuEq) as reported. Electrum: gold (Au) only. Thicker cylinders are “including” intervals. Grade classes group the reported grades; tags quote them exactly. Halos wrap each interval of 1 g/t or more; they are illustrative, not a modelled resource.</p>
   <label><input type="checkbox" id="tClaims"> Show individual claims</label>
   <label><input type="checkbox" id="tNb" checked> Neighbouring claims</label>
   <label><input type="checkbox" id="tShells" checked> Mineralized-zone halos</label>
@@ -117,6 +129,7 @@ body.explore .card{display:none}body.explore .hint{display:block}
   <div class="dots" id="dots"></div>
   <button class="btn" id="next" aria-label="Next chapter">›</button>
   <button class="btn" id="play">Pause</button>
+  <button class="btn" id="replay" title="Replay the drilling animation">↻ Replay drilling</button>
 </nav>
 <p class="foot">Terrain and imagery: Esri. Tenure outlines: BC Mineral Titles Online (Goldstorm Metals Corp, 50 tenures). Traces are straight lines from collar azimuth and dip, hung from the terrain surface. Intervals are drilled lengths, not true widths. Neighbouring claims: BC Mineral Titles Online. Deposit and mine locations: BC MINFILE. Prepared by Bedrock.</p>
 <div id="calls"></div>
@@ -128,9 +141,9 @@ const D={"holes":[{"id":"OR-26-04","p":"Crown","z":"Orion Spine (Copernicus tren
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=v=>{const [a,b]=String(v).split('.');return Number(a).toLocaleString('en-US')+(b?'.'+b:'')};
-const BINS=[[0,.5,'#8E89AE','< 0.5'],[.5,1,'#EFE4C0','0.5 – 1'],[1,3,'#D9B759','1 – 3'],[3,10,'#F08A3C','3 – 10'],[10,1e9,'#FF5067','≥ 10']];
+const BINS=[[0,1,'#A9A5BE','Low','under 1 g/t'],[1,3,'#EBC45C','Mid','1 – 3 g/t'],[3,1e9,'#FF6A2A','High','3 g/t and over']];
 const col=g=>BINS.find(b=>g>=b[0]&&g<b[1])[2];
-$('lg').innerHTML=BINS.map(b=>`<div class="row"><i style="background:${b[2]}"></i>${b[3]}</div>`).join('');
+$('lg').innerHTML=BINS.map(b=>`<div class="row"><i class="cy" style="background:${b[2]};box-shadow:0 0 10px ${b[2]}"></i><span><b>${b[3]}</b> · ${b[4]}</span></div>`).join('')+`<div class="row"><i class="hl"></i><span>Drill hole trace</span></div>`;
 const C=Cesium;
 if(window.CESIUM_ION_TOKEN)C.Ion.defaultAccessToken=window.CESIUM_ION_TOKEN;
 const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),ms))]);
@@ -189,7 +202,8 @@ const at=(h,d)=>C.Matrix4.multiplyByPoint(h.enu,C.Cartesian3.multiplyByScalar(h.
 const grown={};const prog={};D.holes.forEach(h=>prog[h.id]=1);
 const TRACE=C.Color.fromCssColorString('#F4F3F6');
 for(const h of D.holes){
-  h.ent=viewer.entities.add({polyline:{positions:new C.CallbackProperty(()=>[h.c,at(h,h.td*prog[h.id])],false),width:2.4,arcType:C.ArcType.NONE,material:TRACE.withAlpha(.95),depthFailMaterial:TRACE.withAlpha(.8)}});
+  h.ent=viewer.entities.add({polyline:{positions:new C.CallbackProperty(()=>[h.c,at(h,h.td*prog[h.id])],false),width:1.3,arcType:C.ArcType.NONE,material:TRACE.withAlpha(.55),depthFailMaterial:TRACE.withAlpha(.38)}});
+  h.bit=viewer.entities.add({position:new C.CallbackProperty(()=>at(h,h.td*prog[h.id]),false),show:new C.CallbackProperty(()=>prog[h.id]>0&&prog[h.id]<1,false),point:{pixelSize:9,color:C.Color.fromCssColorString('#FFF4D6'),outlineColor:C.Color.fromCssColorString('#FF6A2A').withAlpha(.6),outlineWidth:5,disableDepthTestDistance:Number.POSITIVE_INFINITY}});
   h.cent=viewer.entities.add({position:h.c,point:{pixelSize:7,color:GOLD,outlineColor:C.Color.fromCssColorString('#0A0520'),outlineWidth:1.5,disableDepthTestDistance:Number.POSITIVE_INFINITY},
     label:{text:h.id,font:'600 12px Montserrat, Arial, sans-serif',fillColor:C.Color.WHITE,outlineColor:C.Color.fromCssColorString('#0A0520'),outlineWidth:3,style:C.LabelStyle.FILL_AND_OUTLINE,pixelOffset:new C.Cartesian2(8,-8),horizontalOrigin:C.HorizontalOrigin.LEFT,distanceDisplayCondition:new C.DistanceDisplayCondition(0,h.p==='Crown'?3200:700),disableDepthTestDistance:Number.POSITIVE_INFINITY}});
   h.cent.hole=h.id}
@@ -201,13 +215,14 @@ for(const v of D.ivs){const h=holes[v.h];v.lvl=D.ivs.filter(o=>o!==v&&o.h===v.h&
   v.key={iv:v};
   tubeInst.push(new C.GeometryInstance({geometry:new C.PolylineVolumeGeometry({polylinePositions:pos,shapePositions:shape,cornerType:C.CornerType.ROUNDED,vertexFormat:C.PerInstanceColorAppearance.FLAT_VERTEX_FORMAT}),id:v.key,attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(cc),show:new C.ShowGeometryInstanceAttribute(true)}}));
   const sh=new C.CallbackProperty(()=>h.td*prog[h.id]>=v.t,false);ivShow.push([v,h]);
-  if(v.g>=3){const g=viewer.entities.add({show:sh,polyline:{positions:pos,width:22+Math.min(v.lvl,3)*6,arcType:C.ArcType.NONE,material:new C.PolylineGlowMaterialProperty({glowPower:.28,taperPower:1,color:cc}),depthFailMaterial:new C.PolylineGlowMaterialProperty({glowPower:.28,taperPower:1,color:cc.withAlpha(.8)})}});g.iv=v}
-  else{const g=viewer.entities.add({show:sh,polyline:{positions:pos,width:7,arcType:C.ArcType.NONE,material:cc.withAlpha(0),depthFailMaterial:cc.withAlpha(.8)}});g.iv=v}
+  v.lit=-1e9;const fl=()=>1+1.6*Math.max(0,1-(performance.now()-v.lit)/900);
+  if(v.g>=1){const hi=v.g>=3,bw=(hi?24:16)+Math.min(v.lvl,3)*(hi?6:4),gp=hi?.3:.22;const g=viewer.entities.add({show:sh,polyline:{positions:pos,width:new C.CallbackProperty(()=>bw*fl(),false),arcType:C.ArcType.NONE,material:new C.PolylineGlowMaterialProperty({glowPower:gp,taperPower:1,color:cc.withAlpha(hi?1:.85)}),depthFailMaterial:new C.PolylineGlowMaterialProperty({glowPower:gp,taperPower:1,color:cc.withAlpha(.75)})}});g.iv=v}
+  else{const g=viewer.entities.add({show:sh,polyline:{positions:pos,width:new C.CallbackProperty(()=>6*fl(),false),arcType:C.ArcType.NONE,material:cc.withAlpha(0),depthFailMaterial:cc.withAlpha(.7)}});g.iv=v}
   v.mid=at(h,(v.f+v.t)/2)}
 // unlit, full-colour interval tubes (like the earlier viewer)
 const tubes=scene.primitives.add(new C.Primitive({geometryInstances:tubeInst,appearance:new C.PerInstanceColorAppearance({flat:true,translucent:false}),asynchronous:false,releaseGeometryInstances:false}));
 const lastShow=new Map();
-scene.preRender.addEventListener(()=>{for(const [v,h] of ivShow){const on=h.td*prog[h.id]>=v.t;if(lastShow.get(v)===on)continue;lastShow.set(v,on);const a=tubes.getGeometryInstanceAttributes(v.key);if(a)a.show=C.ShowGeometryInstanceAttribute.toValue(on)}});
+scene.preRender.addEventListener(()=>{for(const [v,h] of ivShow){const on=h.td*prog[h.id]>=v.t;if(lastShow.get(v)===on)continue;if(on&&lastShow.has(v)&&prog[h.id]<1)v.lit=performance.now();lastShow.set(v,on);const a=tubes.getGeometryInstanceAttributes(v.key);if(a)a.show=C.ShowGeometryInstanceAttribute.toValue(on)}});
 // mineralized-zone halos: one translucent shell per outermost interval of >= 1 g/t, stretched along the hole
 const shells=[];
 for(const v of D.ivs){if(v.g<1)continue;if(D.ivs.some(o=>o!==v&&o.h===v.h&&o.g>=1&&o.f<=v.f&&o.t>=v.t&&(o.t-o.f)>(v.t-v.f)))continue;
@@ -250,6 +265,26 @@ const c01=callout(I('EL-23-01',178.5,289.5),[I('EL-23-01',196.5,258),I('EL-23-01
 const v16=I('EL-24-16',172.85,173.3);const c16=callout(v16,[],`<div class="in">${esc(fmt(v16.ag))} g/t Ag</div>`);
 const toWin=C.SceneTransforms.worldToWindowCoordinates||C.SceneTransforms.wgs84ToWindowCoordinates;
 scene.postRender.addEventListener(()=>{for(const o of calls){if(!o.on){o.d.style.display='none';continue}const p=toWin(scene,o.v.mid);if(!p){o.d.style.display='none';continue}o.d.style.display='block';o.d.style.left=(p.x+64)+'px';o.d.style.top=(p.y-o.d.offsetHeight/2)+'px'}});
+// ---- floating tags: the best 1-2 intervals per hole (gram-metres), exact text from the CSV
+const gm=v=>parseFloat(v.L)*v.g;const tags=[];
+for(const h of D.holes){const vs=D.ivs.filter(v=>v.h===h.id);if(!vs.length)continue;
+  const best=vs.reduce((a,b)=>gm(b)>gm(a)?b:a);
+  const inc=vs.filter(v=>v!==best&&v.f>=best.f&&v.t<=best.t&&v.g>=best.g*1.5).sort((a,b)=>b.g-a.g)[0];
+  const rest=vs.filter(v=>v.t<=best.f||v.f>=best.t);const sec=rest.length?rest.reduce((a,b)=>gm(b)>gm(a)?b:a):null;
+  for(const [v,i] of [[best,inc],[sec&&gm(sec)>=gm(best)*.15?sec:null,null]]){if(!v)continue;
+    const d=document.createElement('div');d.className='tag';d.style.setProperty('--tc',col(v.g));
+    d.innerHTML=`<span>${esc(v.h)} · ${fmt(v.f.toFixed(2))} m</span><b>${esc(line(v))}</b>`+(i?`<div class="in">incl. ${esc(line(i))}</div>`:'');
+    $('calls').appendChild(d);tags.push({d,v,h,w:gm(v),lim:h.p==='Crown'?5200:1400})}}
+tags.sort((a,b)=>b.w-a.w);
+scene.postRender.addEventListener(()=>{const on=mode==='explore'||(cur>=0&&CH[cur].tags),placed=[];
+  for(const o of calls)if(o.d.style.display==='block'){const r=o.d.getBoundingClientRect();placed.push([r.left-70,r.top,r.right,r.bottom])}
+  const camP=cam.positionWC;let shown=0;
+  for(const t of tags){const d=t.d;const ok=on&&shown<(MOB?4:14)&&t.h.td*prog[t.h.id]>=t.v.t&&C.Cartesian3.distance(camP,t.v.mid)<t.lim;
+    const p=ok&&toWin(scene,t.v.mid);if(!p||p.x<0||p.y<60||p.x>innerWidth||p.y>innerHeight-60){d.style.display='none';continue}
+    d.style.display='block';const w=d.offsetWidth,hh=d.offsetHeight;let flip=p.x+48+w>innerWidth-(MOB?10:270);
+    let x=flip?p.x-48-w:p.x+48,y=p.y-hh/2;const R=flip?[x,y,p.x+4,y+hh]:[p.x-4,y,x+w,y+hh];
+    if(placed.some(q=>R[0]<q[2]&&R[2]>q[0]&&R[1]<q[3]&&R[3]>q[1])){d.style.display='none';continue}
+    placed.push(R);shown++;d.classList.toggle('flip',flip);d.style.left=x+'px';d.style.top=y+'px'}});
 // ---- chapters
 const v03=I('OR-26-03',114.45,522),v03i=I('OR-26-03',222,237),v07=I('OR-26-07',786.65,855),v07i=I('OR-26-07',852.8,853.3),v08=I('EL-23-08',8,12.5),v08i=I('EL-23-08',12,12.5),v01=I('EL-23-01',178.5,289.5);
 const ha=a=>a.toLocaleString('en-US',{maximumFractionDigits:0});
@@ -260,10 +295,10 @@ const holePts=p=>byP[p].flatMap(h=>[h.c,at(h,h.td)]);
 const CH=[
  {k:'Golden Triangle, British Columbia',h:'Two properties on the KSM–Treaty Creek trend',p:'Goldstorm holds 50 mineral tenures in two blocks north of Stewart, BC. Its Orion Spine at Crown is described as on trend with the KSM and Treaty Creek deposits to the north.',b:`16,469 ha<small>BC Mineral Titles Online, 50 tenures</small>`,fly:()=>cam.flyTo({destination:C.Cartesian3.fromDegrees(-130.02,55.93,26000),orientation:{heading:deg(-18),pitch:deg(-24)},duration:3.5}),glob:false},
  {k:'Crown',h:'A district-scale land package',p:`Crown is made up of six zones just south of KSM and Brucejack: Orion, Delta, Mackie East, Mackie West, Fairweather and High North. All ${byP.Crown.length} holes drilled in 2026 sit in the Orion zone.`,b:`${ha(crownHa)} ha<small>${D.claims.length-8} tenures · ${byP.Crown.length} holes drilled in 2026</small>`,fly:()=>fs(sphere(Object.entries(D.zones).filter(([z])=>z!=='Electrum').flatMap(([,o])=>o.r[0].map(p=>C.Cartesian3.fromDegrees(p[0],p[1],1200))),9000),0,-48,30000),glob:false},
- {k:'Crown · Orion Spine',h:`${byP.Crown.length} holes beneath the ridge`,p:'Mineralization follows near-vertical shear zones traced 1.4 km north, along the western edge of a 1.2 km IP chargeability anomaly. The ground goes see-through so the holes show.',b:'',fly:()=>fs(sphere(holePts('Crown'),650),-35,-26,2700),glob:true,grow:'Crown'},
+ {k:'Crown · Orion Spine',h:`${byP.Crown.length} holes beneath the ridge`,p:'Mineralization follows near-vertical shear zones traced 1.4 km north, along the western edge of a 1.2 km IP chargeability anomaly. The ground goes see-through so the holes show.',b:'',fly:()=>fs(sphere(holePts('Crown'),650),-35,-26,2700),glob:true,grow:'Crown',tags:true},
  {k:'Crown · OR-26-03 · discovery hole',h:`${fmt(v03.L)} m of continuous mineralization`,p:`Drilled at azimuth ${holes['OR-26-03'].az}°, dip ${holes['OR-26-03'].dip}°. The silver-rich core sits between 222 and 301.5 m.`,b:`${line(v03)}<small>including ${line(v03i)}</small>`,fly:()=>fs(new C.BoundingSphere(at(holes['OR-26-03'],318),300),-120,-18,1700),glob:true,calls:[c03]},
  {k:'Crown · OR-26-07',h:'High-grade gold-silver 853 m downhole',p:'The bottom of OR-26-07 cut a broad zone with a bonanza-grade core. Near surface, the same hole intersected copper-rich mineralization in the Copernicus Zone.',b:`${line(v07i)}<small>within ${line(v07)}</small>`,fly:()=>fs(new C.BoundingSphere(at(holes['OR-26-07'],430),500),-20,-16,2300),glob:true,calls:[c07,cCop]},
- {k:'Electrum',h:`${byP.Electrum.length} holes around the historic East Gold Mine`,p:'Electrum’s eight tenures total 650 ha. Drilling from 2023 to 2025 tested the East Gold area and Sections A–C, the Dome stockwork and the LP Zone.',b:'650 ha<small>8 tenures · drilled 2023–2025</small>',fly:()=>fs(sphere(holePts('Electrum'),420),-40,-22,1500),glob:true,grow:'Electrum'},
+ {k:'Electrum',h:`${byP.Electrum.length} holes around the historic East Gold Mine`,p:'Electrum’s eight tenures total 650 ha. Drilling from 2023 to 2025 tested the East Gold area and Sections A–C, the Dome stockwork and the LP Zone.',b:'650 ha<small>8 tenures · drilled 2023–2025</small>',fly:()=>fs(sphere(holePts('Electrum'),420),-40,-22,1500),glob:true,grow:'Electrum',tags:true},
  {k:'Electrum · EL-23-08 · Section B',h:'Bonanza gold from 8 m downhole',p:`The standout Section B hole starts in high grade near surface and returns ${line(I('EL-23-08',132,147))} deeper in the hole.`,b:`${line(v08)}<small>including ${line(v08i)}</small>`,fly:()=>fs(new C.BoundingSphere(at(holes['EL-23-08'],80),130),-110,-12,560),glob:true,calls:[c08,c08b]},
  {k:'Electrum · EL-23-01 · Dome stockwork',h:'A wide stockwork zone at Dome',p:'EL-23-01 returned more than 100 m of continuous gold mineralization in the Dome stockwork, with higher-grade cores inside it.',b:`${line(v01)}<small>including ${line(I('EL-23-01',240.7,258))}</small>`,fly:()=>fs(new C.BoundingSphere(v01.mid,160),-60,-8,620),glob:true,calls:[c01]},
  {k:'Electrum · EL-24-16 · LP Zone',h:'High-grade silver in the LP Zone',p:`A narrow vein in EL-24-16 returned ${fmt(v16.ag)} g/t silver with ${fmt(v16.gs)} g/t gold, alongside lead and zinc.`,b:`${fmt(v16.L)} m @ ${fmt(v16.ag)} g/t Ag<small>${fmt(v16.gs)} g/t Au, from ${fmt(v16.f.toFixed(2))} m</small>`,fly:()=>fs(new C.BoundingSphere(v16.mid,120),150,-10,520),glob:true,calls:[c16]}
@@ -271,8 +306,13 @@ const CH=[
 let orbit=null;
 scene.preRender.addEventListener(()=>{if(orbit&&!matchMedia('(prefers-reduced-motion: reduce)').matches)cam.rotate(orbit,0.00035)});
 function fs(bs,hd,pt,r){orbit=null;cam.flyToBoundingSphere(bs,{offset:new C.HeadingPitchRange(deg(hd),deg(pt),r*(innerWidth<innerHeight?1.7:1)),duration:3.4,easingFunction:C.EasingFunction.QUINTIC_IN_OUT,complete:()=>{if(mode==='tour')orbit=C.Cartesian3.normalize(bs.center,new C.Cartesian3())}})}
-function startGrow(p){if(grown[p]||matchMedia('(prefers-reduced-motion: reduce)').matches)return;grown[p]=1;const hs=byP[p];hs.forEach(h=>prog[h.id]=0);const s=performance.now();
-  const step=()=>{const k=Math.min((performance.now()-s)/3000,1);hs.forEach((h,i)=>prog[h.id]=Math.min(Math.max(k*1.4-i*.4/hs.length,0),1));if(k<1)requestAnimationFrame(step);else hs.forEach(h=>prog[h.id]=1)};requestAnimationFrame(step)}
+const growTok={};
+function startGrow(p,force){if(matchMedia('(prefers-reduced-motion: reduce)').matches||(grown[p]&&!force))return;grown[p]=1;
+  const hs=[...byP[p]].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0),n=hs.length,dur=n>10?1500:2200,T=n>10?7200:6000,off=n>1?(T-dur)/(n-1):0;
+  hs.forEach(h=>prog[h.id]=0);const s=performance.now(),tok=growTok[p]=s;
+  const step=()=>{if(growTok[p]!==tok)return;const t=performance.now()-s;let done=true;
+    hs.forEach((h,i)=>{const k=Math.min(Math.max((t-i*off)/dur,0),1);prog[h.id]=k<1?1-Math.pow(1-k,1.6):1;if(k<1)done=false});
+    if(!done)requestAnimationFrame(step)};requestAnimationFrame(step)}
 const card=$('card'),dots=$('dots');dots.innerHTML=CH.map((c,i)=>`<button aria-label="Chapter ${i+1}: ${esc(c.k)}"></button>`).join('');
 let cur=-1,playing=true,timer=null,mode='tour',spin=null;
 function go(i){cur=(i+CH.length)%CH.length;const c=CH[cur];orbit=null;
@@ -286,6 +326,8 @@ dots.onclick=e=>{const b=e.target.closest('button');if(b){setMode('tour');go([..
 $('prev').onclick=()=>{setMode('tour');go(cur-1)};$('next').onclick=()=>{setMode('tour');go(cur+1)};
 const playB=$('play');playB.onclick=()=>{playing=!playing;playB.textContent=playing?'Pause':'Play';clearTimeout(timer);if(playing){setMode('tour');timer=setTimeout(()=>go(cur+1),3000)}};
 function setMode(m){mode=m;document.body.classList.toggle('explore',m==='explore');$('mTour').setAttribute('aria-pressed',m==='tour');$('mExp').setAttribute('aria-pressed',m==='explore');if(m==='explore'){playing=false;playB.textContent='Play';clearTimeout(timer);calls.forEach(o=>o.on=false)}}
+$('replay').onclick=()=>{let ps;if(mode==='tour'&&cur>=2)ps=[cur>=5?'Electrum':'Crown'];else{const cp=cam.positionWC,dc=C.Cartesian3.distance(cp,byP.Crown[0].c),de=C.Cartesian3.distance(cp,byP.Electrum[0].c);ps=Math.max(dc,de)>40000?['Crown','Electrum']:[dc<de?'Crown':'Electrum']}
+  ps.forEach(p=>{grown[p]=0;startGrow(p,true)});if(mode==='tour'&&playing){clearTimeout(timer);timer=setTimeout(()=>go(cur+1),12000)}};
 $('mTour').onclick=()=>{setMode('tour');playing=true;playB.textContent='Pause';go(cur<0?0:cur)};$('mExp').onclick=()=>setMode('explore');
 addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(cur+1);if(e.key==='ArrowLeft')go(cur-1);if(e.key==='Escape')$('drawer').classList.remove('open')});
 const stopTour=()=>{orbit=null;if(mode==='tour'&&playing){playing=false;playB.textContent='Play';clearTimeout(timer)}};
