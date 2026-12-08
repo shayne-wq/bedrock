@@ -215,7 +215,7 @@ const at=(h,d)=>C.Matrix4.multiplyByPoint(h.enu,C.Cartesian3.multiplyByScalar(h.
 let focusH=null;const grown={};const prog={};D.holes.forEach(h=>prog[h.id]=1);
 const TRACE=C.Color.fromCssColorString('#F4F3F6');
 for(const h of D.holes){
-  h.ent=viewer.entities.add({polyline:{positions:new C.CallbackProperty(()=>[h.c,at(h,h.td*prog[h.id])],false),width:1.3,arcType:C.ArcType.NONE,material:new C.ColorMaterialProperty(new C.CallbackProperty(()=>TRACE.withAlpha(focusH&&focusH!==h.id?.1:.4),false)),depthFailMaterial:new C.ColorMaterialProperty(new C.CallbackProperty(()=>TRACE.withAlpha(focusH&&focusH!==h.id?.1:.38),false))}});
+  h.ent=viewer.entities.add({polyline:{positions:new C.CallbackProperty(()=>[h.c,at(h,h.td*prog[h.id])],false),width:1.3,arcType:C.ArcType.NONE,material:TRACE.withAlpha(0),depthFailMaterial:new C.ColorMaterialProperty(new C.CallbackProperty(()=>TRACE.withAlpha(focusH&&focusH!==h.id?.1:.38),false))}});
   h.bit=viewer.entities.add({position:new C.CallbackProperty(()=>at(h,h.td*prog[h.id]),false),point:{show:new C.CallbackProperty(()=>prog[h.id]>0&&prog[h.id]<1,false),pixelSize:9,color:C.Color.fromCssColorString('#FFF4D6'),outlineColor:C.Color.fromCssColorString('#FF6A2A').withAlpha(.6),outlineWidth:5,disableDepthTestDistance:Number.POSITIVE_INFINITY}});
   h.cent=viewer.entities.add({position:h.c,point:{pixelSize:7,color:GOLD,outlineColor:C.Color.fromCssColorString('#0A0520'),outlineWidth:1.5,disableDepthTestDistance:Number.POSITIVE_INFINITY},
     label:{text:h.id,font:'600 12px Montserrat, Arial, sans-serif',fillColor:C.Color.WHITE,outlineColor:C.Color.fromCssColorString('#0A0520'),outlineWidth:3,style:C.LabelStyle.FILL_AND_OUTLINE,pixelOffset:new C.Cartesian2(8,-8),horizontalOrigin:C.HorizontalOrigin.LEFT,distanceDisplayCondition:new C.DistanceDisplayCondition(0,h.p==='Crown'?3200:700),disableDepthTestDistance:Number.POSITIVE_INFINITY}});
@@ -230,14 +230,14 @@ void main(){vec3 n=normalize(v_normalEC);vec3 v=normalize(-v_positionEC);float d
  vec4 c=czm_gammaCorrect(v_color);vec3 rgb=c.rgb*(0.62+0.48*d)+vec3(1.0)*0.22*pow(1.0-d,3.0);
  float spec=pow(max(dot(reflect(-v,n),normalize(vec3(0.3,0.8,0.5))),0.0),18.0);out_FragColor=vec4(rgb+spec*0.35,c.a);}`;
 const circ=(R,n)=>{const a=[];for(let k=0;k<n;k++){const t=k/n*Math.PI*2;a.push(new C.Cartesian2(Math.cos(t)*R,Math.sin(t)*R))}return a};
-const CASE=C.Color.fromCssColorString('#DCE6F5');const NSEG=48,caseInst=[],caseKeys=[];
+const CASE=C.Color.fromCssColorString('#C9D3E3'),CASE_DIM=C.Color.fromCssColorString('#3A3F52');const NSEG=48,caseInst=[],caseKeys=[];
 for(const h of D.holes){const R=h.p==='Crown'?6.5:1.15,sh=circ(R,16);
   for(let k=-1;k<NSEG;k++){const full=k<0,d0=full?0:h.td*k/NSEG,d1=full?h.td:h.td*(k+1)/NSEG;const key={hole:h.id,k,d1,full};caseKeys.push([key,h]);
-    caseInst.push(new C.GeometryInstance({geometry:new C.PolylineVolumeGeometry({polylinePositions:[at(h,d0),at(h,d1)],shapePositions:sh,cornerType:C.CornerType.BEVELED,vertexFormat:C.PerInstanceColorAppearance.VERTEX_FORMAT}),id:key,attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(CASE.withAlpha(.6)),show:new C.ShowGeometryInstanceAttribute(true)}}))}}
-const casing=scene.primitives.add(new C.Primitive({geometryInstances:caseInst,appearance:new C.PerInstanceColorAppearance({translucent:true,closed:true,fragmentShaderSource:GLASS_FS}),asynchronous:false,releaseGeometryInstances:false}));
+    caseInst.push(new C.GeometryInstance({geometry:new C.PolylineVolumeGeometry({polylinePositions:[at(h,d0),at(h,d1)],shapePositions:sh,cornerType:C.CornerType.BEVELED,vertexFormat:C.PerInstanceColorAppearance.VERTEX_FORMAT}),id:key,attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(CASE),show:new C.ShowGeometryInstanceAttribute(true)}}))}}
+const casing=scene.primitives.add(new C.Primitive({geometryInstances:caseInst,appearance:new C.PerInstanceColorAppearance({translucent:false,closed:true,fragmentShaderSource:SOLID_FS}),asynchronous:false,releaseGeometryInstances:false}));
 const caseState=new Map();
 scene.preRender.addEventListener(()=>{for(const [key,h] of caseKeys){const done=prog[h.id]>=1,on=key.full?done:!done&&h.td*prog[h.id]>=key.d1-1e-6,dimmed=!!(focusH&&focusH!==h.id),st=(on?1:0)+(dimmed?2:0);if(caseState.get(key)===st)continue;caseState.set(key,st);
-  const a=casing.getGeometryInstanceAttributes(key);if(!a)continue;a.show=C.ShowGeometryInstanceAttribute.toValue(on);a.color=C.ColorGeometryInstanceAttribute.toValue(CASE.withAlpha(dimmed?.12:.6))}});
+  const a=casing.getGeometryInstanceAttributes(key);if(!a)continue;a.show=C.ShowGeometryInstanceAttribute.toValue(on);a.color=C.ColorGeometryInstanceAttribute.toValue(dimmed?CASE_DIM:CASE)}});
 const tubeInst=[],ivShow=[];
 for(const v of D.ivs){const h=holes[v.h];v.lvl=D.ivs.filter(o=>o!==v&&o.h===v.h&&o.f<=v.f&&o.t>=v.t&&(o.t-o.f)>(v.t-v.f)).length;
   const cc=C.Color.fromCssColorString(col(v.g));
