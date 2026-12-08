@@ -210,14 +210,15 @@ for(const h of D.holes){
 const tubeInst=[],ivShow=[];
 for(const v of D.ivs){const h=holes[v.h];v.lvl=D.ivs.filter(o=>o!==v&&o.h===v.h&&o.f<=v.f&&o.t>=v.t&&(o.t-o.f)>(v.t-v.f)).length;
   const cc=C.Color.fromCssColorString(col(v.g));
-  const R=(h.p==='Crown'?[20,28,36,44]:[3.6,5.2,6.8,8.4])[Math.min(v.lvl,3)];const pos=[at(h,v.f),at(h,Math.max(v.t,v.f+.6))];
+  const R=(h.p==='Crown'?[9,13,17,21]:[1.6,2.3,3,3.7])[Math.min(v.lvl,3)];const pos=[at(h,v.f),at(h,Math.max(v.t,v.f+.6))];
   const shape=[];for(let k=0;k<18;k++){const a=k/18*Math.PI*2;shape.push(new C.Cartesian2(Math.cos(a)*R,Math.sin(a)*R))}
   v.key={iv:v};
   tubeInst.push(new C.GeometryInstance({geometry:new C.PolylineVolumeGeometry({polylinePositions:pos,shapePositions:shape,cornerType:C.CornerType.ROUNDED,vertexFormat:C.PerInstanceColorAppearance.FLAT_VERTEX_FORMAT}),id:v.key,attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(cc),show:new C.ShowGeometryInstanceAttribute(true)}}));
   const sh=new C.CallbackProperty(()=>h.td*prog[h.id]>=v.t,false);ivShow.push([v,h]);
   v.lit=-1e9;const fl=()=>1+1.6*Math.max(0,1-(performance.now()-v.lit)/900);
-  if(v.g>=1){const hi=v.g>=3,bw=(hi?24:16)+Math.min(v.lvl,3)*(hi?6:4),gp=hi?.3:.22;const g=viewer.entities.add({polyline:{show:sh,positions:pos,width:new C.CallbackProperty(()=>bw*fl(),false),arcType:C.ArcType.NONE,material:new C.PolylineGlowMaterialProperty({glowPower:gp,taperPower:1,color:cc.withAlpha(hi?1:.85)}),depthFailMaterial:new C.PolylineGlowMaterialProperty({glowPower:gp,taperPower:1,color:cc.withAlpha(.75)})}});g.iv=v}
-  else{const g=viewer.entities.add({polyline:{show:sh,positions:pos,width:new C.CallbackProperty(()=>6*fl(),false),arcType:C.ArcType.NONE,material:cc.withAlpha(0),depthFailMaterial:cc.withAlpha(.7)}});g.iv=v}
+  {const cls=v.g>=3?2:v.g>=1?1:0,bw=[12,18,26][cls]+Math.min(v.lvl,3)*[2,4,6][cls],gp=[.16,.14,.12][cls],ga=[.55,.85,1][cls],core=cc.brighten(.45,new C.Color());
+   const g=viewer.entities.add({polyline:{show:sh,positions:pos,width:new C.CallbackProperty(()=>bw*fl(),false),arcType:C.ArcType.NONE,material:new C.PolylineGlowMaterialProperty({glowPower:gp,taperPower:1,color:cc.withAlpha(ga)}),depthFailMaterial:new C.PolylineGlowMaterialProperty({glowPower:gp,taperPower:1,color:cc.withAlpha(ga*.8)})}});g.iv=v;
+   const k=viewer.entities.add({polyline:{show:sh,positions:pos,width:[3,4,5][cls]+Math.min(v.lvl,3),arcType:C.ArcType.NONE,material:core.withAlpha(.95),depthFailMaterial:core.withAlpha(.8)}});k.iv=v}
   v.mid=at(h,(v.f+v.t)/2)}
 // unlit, full-colour interval tubes (like the earlier viewer)
 const tubes=scene.primitives.add(new C.Primitive({geometryInstances:tubeInst,appearance:new C.PerInstanceColorAppearance({flat:true,translucent:false}),asynchronous:false,releaseGeometryInstances:false}));
@@ -233,7 +234,7 @@ for(const v of D.ivs){if(v.g<1)continue;if(D.ivs.some(o=>o!==v&&o.h===v.h&&o.g>=
   const m3=new C.Matrix3(u.x,w.x,d.x,u.y,w.y,d.y,u.z,w.z,d.z);
   const cc=C.Color.fromCssColorString(col(v.g));
   const e=viewer.entities.add({position:v.mid,orientation:C.Quaternion.fromRotationMatrix(m3),
-    ellipsoid:{show:new C.CallbackProperty(()=>h.td*prog[h.id]>=v.t,false),radii:new C.Cartesian3(rad,rad,along),material:cc.withAlpha(.24),outline:false,slicePartitions:14,stackPartitions:10,subdivisions:48}});
+    ellipsoid:{show:new C.CallbackProperty(()=>h.td*prog[h.id]>=v.t,false),radii:new C.Cartesian3(rad,rad,along),material:cc.withAlpha(.15),outline:false,slicePartitions:14,stackPartitions:10,subdivisions:48}});
   e.iv=v;shells.push(e)}
 $('tShells').onchange=e=>shells.forEach(s=>s.show=e.target.checked);
 // ---- places
