@@ -109,6 +109,12 @@ body.explore .card{display:none}body.explore .hint{display:block}
 .drawer li{cursor:pointer}.drawer li:hover{background:#ffffff08}
 .call.sel{border-left-color:#fff}.call.sel::before{border-color:#fff}.call.sel::after{background:#fff;box-shadow:0 0 10px #fff}
 body.holeview .card,body.holeview .legend{opacity:.25;pointer-events:none}
+.tag,.call{--g:48px}
+.tag::before,.call::before{left:calc(6px - var(--g));width:calc(var(--g) - 8px)}
+.tag::after,.call::after{left:calc(2px - var(--g))}
+.tag.flip::before,.call.flip::before{left:auto;right:calc(6px - var(--g))}
+.tag.flip::after,.call.flip::after{left:auto;right:calc(2px - var(--g))}
+.call.flip{border-left:0!important;border-right:2px solid var(--gold)}
 </style>
 </head>
 <body>
@@ -296,7 +302,25 @@ const c08b=callout(I('EL-23-08',132,147),[I('EL-23-08',146.5,147)]);
 const c01=callout(I('EL-23-01',178.5,289.5),[I('EL-23-01',196.5,258),I('EL-23-01',240.7,258)]);
 const v16=I('EL-24-16',172.85,173.3);const c16=callout(v16,[],`<div class="in">${esc(fmt(v16.ag))} g/t Ag</div>`);
 const toWin=C.SceneTransforms.worldToWindowCoordinates||C.SceneTransforms.wgs84ToWindowCoordinates;
-scene.postRender.addEventListener(()=>{for(const o of calls){if(!o.on){o.d.style.display='none';continue}const p=toWin(scene,(o.a||o.v).mid);if(!p){o.d.style.display='none';continue}o.d.style.display='block';o.d.style.left=(p.x+64)+'px';o.d.style.top=(p.y-o.d.offsetHeight/2)+'px'}});
+// ---- label placement: keep callouts and tags off the drill holes, the card and the panels
+let LBL={placed:[],pts:[]};
+const rectOf=el=>{if(!el||el.offsetParent===null)return null;const r=el.getBoundingClientRect();return r.width&&getComputedStyle(el).opacity>.3?[r.left-6,r.top-6,r.right+6,r.bottom+6]:null};
+const hit=(R,q)=>R[0]<q[2]&&R[2]>q[0]&&R[1]<q[3]&&R[3]>q[1];
+function placeBox(d,p,base){const w=d.offsetWidth,hh=d.offsetHeight;let best=null,bs=1e9;
+  for(const g of [base,base+60,base+130,base+220])for(const fl of [false,true]){
+    const x=fl?p.x-g-w:p.x+g,y=p.y-hh/2;if(x<8||x+w>innerWidth-8||y<64||y+hh>innerHeight-8)continue;
+    const R=[x-6,y-6,x+w+6,y+hh+6],L=fl?[x+w,p.y-2,p.x-6,p.y+2]:[p.x+6,p.y-2,x,p.y+2];
+    if(LBL.placed.some(q=>hit(R,q)||hit(L,q)))continue;
+    let n=0;for(const q of LBL.pts)if(q[0]>R[0]&&q[0]<R[2]&&q[1]>R[1]&&q[1]<R[3])n++;
+    const sc=n*10+g/60+(fl?.4:0);if(sc<bs){bs=sc;best=[x,y,fl,g,R]}}
+  if(!best){d.style.display='none';return false}
+  const [x,y,fl,g,R]=best;LBL.placed.push(R,[Math.min(p.x,x),p.y-3,Math.max(p.x,x+w),p.y+3]);d.classList.toggle('flip',fl);d.style.setProperty('--g',g+'px');d.style.left=x+'px';d.style.top=y+'px';return true}
+scene.postRender.addEventListener(()=>{const placed=[];for(const el of [document.querySelector('.card'),document.querySelector('.legend'),document.querySelector('.bar'),document.querySelector('.top .brand'),document.querySelector('.foot')]){const r=rectOf(el);if(r)placed.push(r)}
+  const pts=[];const any=calls.some(o=>o.on)||(typeof tags!=='undefined'&&tags.length);
+  if(any)for(const h of D.holes){if(focusH&&focusH!==h.id)continue;const L=h.td*(prog[h.id]||0);if(L<=0)continue;const n=Math.max(4,Math.min(28,Math.round(L/25)));
+    for(let i=0;i<=n;i++){const q=toWin(scene,at(h,L*i/n));if(q&&q.x>-50&&q.y>-50&&q.x<innerWidth+50&&q.y<innerHeight+50)pts.push([q.x,q.y])}}
+  LBL={placed,pts};
+  for(const o of calls){if(!o.on){o.d.style.display='none';continue}const p=toWin(scene,(o.a||o.v).mid);if(!p){o.d.style.display='none';continue}o.d.style.display='block';placeBox(o.d,p,64)}});
 // ---- floating tags: the best 1-2 intervals per hole (gram-metres), exact text from the CSV
 const gm=v=>parseFloat(v.L)*v.g;const tags=[];
 for(const h of D.holes){const vs=D.ivs.filter(v=>v.h===h.id);if(!vs.length)continue;
@@ -308,15 +332,11 @@ for(const h of D.holes){const vs=D.ivs.filter(v=>v.h===h.id);if(!vs.length)conti
     d.innerHTML=`<span>${esc(v.h)} · ${fmt(v.f.toFixed(2))} m</span><b>${esc(line(v))}</b>`+(i?`<div class="in">incl. ${esc(line(i))}</div>`:'');
     $('calls').appendChild(d);tags.push({d,v,a:i||v,h,w:gm(v),lim:h.p==='Crown'?6000:2600})}}
 tags.sort((a,b)=>b.w-a.w);
-scene.postRender.addEventListener(()=>{const on=focusH||mode==='explore'||(cur>=0&&CH[cur].tags),placed=[];
-  for(const o of calls)if(o.d.style.display==='block'){const r=o.d.getBoundingClientRect();placed.push([r.left-70,r.top,r.right,r.bottom])}
+scene.postRender.addEventListener(()=>{const on=focusH||mode==='explore'||(cur>=0&&CH[cur].tags);
   const camP=cam.positionWC;let shown=0;
-  for(const t of tags){const d=t.d;const ok=on&&(!focusH||t.h.id===focusH)&&shown<(MOB?4:14)&&t.h.td*prog[t.h.id]>=t.a.t&&C.Cartesian3.distance(camP,t.a.mid)<t.lim;
+  for(const t of tags){const d=t.d;const ok=on&&(!focusH||t.h.id===focusH)&&shown<(MOB?4:10)&&t.h.td*prog[t.h.id]>=t.a.t&&C.Cartesian3.distance(camP,t.a.mid)<t.lim;
     const p=ok&&toWin(scene,t.a.mid);if(!p||p.x<0||p.y<60||p.x>innerWidth||p.y>innerHeight-60){d.style.display='none';continue}
-    d.style.display='block';const w=d.offsetWidth,hh=d.offsetHeight;let flip=p.x+48+w>innerWidth-(MOB?10:270);
-    let x=flip?p.x-48-w:p.x+48,y=p.y-hh/2;const R=flip?[x,y,p.x+4,y+hh]:[p.x-4,y,x+w,y+hh];
-    if(placed.some(q=>R[0]<q[2]&&R[2]>q[0]&&R[1]<q[3]&&R[3]>q[1])){d.style.display='none';continue}
-    placed.push(R);shown++;d.classList.toggle('flip',flip);d.style.left=x+'px';d.style.top=y+'px'}});
+    d.style.display='block';if(placeBox(d,p,48))shown++}});
 // ---- chapters
 const v03=I('OR-26-03',114.45,522),v03i=I('OR-26-03',222,237),v07=I('OR-26-07',786.65,855),v07i=I('OR-26-07',852.8,853.3),v08=I('EL-23-08',8,12.5),v08i=I('EL-23-08',12,12.5),v01=I('EL-23-01',178.5,289.5);
 const ha=a=>a.toLocaleString('en-US',{maximumFractionDigits:0});
@@ -337,7 +357,12 @@ const CH=[
 ];
 let orbit=null;
 scene.preRender.addEventListener(()=>{if(orbit&&!matchMedia('(prefers-reduced-motion: reduce)').matches)cam.rotate(orbit,0.00035)});
-function fs(bs,hd,pt,r){orbit=null;cam.flyToBoundingSphere(bs,{offset:new C.HeadingPitchRange(deg(hd),deg(pt),r*(innerWidth<innerHeight?1.7:1)),duration:3.4,easingFunction:C.EasingFunction.QUINTIC_IN_OUT,complete:()=>{if(mode==='tour')orbit=C.Cartesian3.normalize(bs.center,new C.Cartesian3())}})}
+function fs(bs,hd,pt,r){orbit=null;
+  // wide screens: aim a little left of the target so the drilling sits right of the story card
+  if(innerWidth>900){const R=r*(innerWidth<innerHeight?1.7:1),hr=deg(hd),m=C.Transforms.eastNorthUpToFixedFrame(bs.center);
+    const k=R*.2*Math.min(1,(innerWidth-900)/500+.4),off=C.Matrix4.multiplyByPointAsVector(m,new C.Cartesian3(-Math.cos(hr)*k,Math.sin(hr)*k,0),new C.Cartesian3());
+    bs=new C.BoundingSphere(C.Cartesian3.add(bs.center,off,new C.Cartesian3()),bs.radius)}
+  cam.flyToBoundingSphere(bs,{offset:new C.HeadingPitchRange(deg(hd),deg(pt),r*(innerWidth<innerHeight?1.7:1)),duration:3.4,easingFunction:C.EasingFunction.QUINTIC_IN_OUT,complete:()=>{if(mode==='tour')orbit=C.Cartesian3.normalize(bs.center,new C.Cartesian3())}})}
 const growTok={};
 function startGrow(p,force){if(matchMedia('(prefers-reduced-motion: reduce)').matches||(grown[p]&&!force))return;grown[p]=1;
   const hs=[...byP[p]].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0),n=hs.length,dur=n>10?1500:2200,T=n>10?7200:6000,off=n>1?(T-dur)/(n-1):0;
