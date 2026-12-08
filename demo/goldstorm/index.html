@@ -49,7 +49,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .dots button{width:30px;height:38px;border:0;background:none;cursor:pointer;padding:0;display:grid;place-items:center}
 .dots button::after{content:"";width:20px;height:4px;border-radius:2px;background:#ffffff50}
 .dots button[aria-current=true]::after{background:var(--gold)}
-.foot{position:fixed;right:22px;bottom:26px;max-width:540px;text-align:right;font-size:11.5px;color:#C9C5DA;z-index:3;text-shadow:0 1px 3px #000}
+.foot{position:fixed;right:22px;bottom:26px;max-width:440px;text-align:right;font-size:11.5px;color:#C9C5DA;z-index:3}.foot summary{list-style:none;cursor:pointer;display:inline-block;padding:6px 12px;border-radius:999px;background:#0A0520c8;border:1px solid #ffffff22;font-weight:600;color:#E4E0F2}.foot summary::-webkit-details-marker{display:none}.foot p{margin:8px 0 0;padding:10px 12px;border-radius:10px;background:#0A0520e6;text-align:left;line-height:1.45}
 .call{position:fixed;z-index:3;pointer-events:none;border-left:2px solid var(--gold);background:#0A0520ee;padding:10px 14px;font:500 12.5px Montserrat,Arial,sans-serif;color:#D7D3E6;white-space:nowrap;display:none}
 .call b{display:block;font-size:17px;font-weight:900;color:#fff}
 .call .in{color:var(--gold2)}
@@ -77,7 +77,7 @@ body.explore .card{display:none}body.explore .hint{display:block}
 #load div{text-align:center}#load p{color:var(--mute);font-size:13px}
 #err{display:none;position:fixed;inset:0;z-index:30;background:var(--navy);place-items:center;text-align:center;padding:24px}
 @media(max-width:760px){.legend{display:none}.call{display:none!important}.card{left:12px;bottom:128px;width:calc(100vw - 24px);padding:14px 16px}.card h2{font-size:20px}.card p{font-size:13px}.foot{display:none}.brand .t{display:none}.bar{left:12px;bottom:14px}.top{padding:12px}.dots button{width:24px}.dots button::after{width:16px}}
-.vig{position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at 55% 45%,transparent 55%,rgba(10,5,32,.55) 100%)}
+.vig{position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at 55% 45%,transparent 55%,rgba(10,5,32,.22) 100%)}
 .legend{width:210px!important;padding:12px 14px!important;background:#0A0520c4!important;border-color:rgba(217,183,89,.22)!important}
 .legend #lg{display:grid;grid-template-columns:1fr 1fr;column-gap:8px}
 .legend summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--gold);margin-top:10px;list-style:none}
@@ -144,7 +144,7 @@ body.holeview .card,body.holeview .legend{opacity:.25;pointer-events:none}
   <button class="btn" id="play">Pause</button>
   <button class="btn" id="replay" title="Replay the drilling animation">↻ Replay drilling</button>
 </nav>
-<p class="foot">Terrain and imagery: Esri. Tenure outlines: BC Mineral Titles Online (Goldstorm Metals Corp, 50 tenures). Traces are straight lines from collar azimuth and dip, hung from the terrain surface. Intervals are drilled lengths, not true widths. Neighbouring claims: BC Mineral Titles Online. Deposit and mine locations: BC MINFILE. Prepared by Bedrock.</p>
+<details class="foot"><summary>Sources &amp; notes</summary><p>Terrain and imagery: Esri. Tenure outlines: BC Mineral Titles Online (Goldstorm Metals Corp, 50 tenures). Traces are straight lines from collar azimuth and dip, hung from the terrain surface. Intervals are drilled lengths, not true widths. Neighbouring claims: BC Mineral Titles Online. Deposit and mine locations: BC MINFILE. Prepared by Bedrock.</p></details>
 <div id="calls"></div>
 <div class="tip" id="tip"></div>
 <aside class="drawer" id="drawer" aria-label="Hole ledger"><button class="btn x" id="dx" aria-label="Close">✕</button><header><div class="k" id="dK"></div><h3 id="dH"></h3><p id="dP"></p></header><div class="calc" id="calc"><div class="ct">Calculate an interval <span>drag on the log, or type a range</span></div><div class="hgw"><svg id="hg" role="img" aria-label="Downhole grade log"></svg></div><div class="cin"><label>From <input id="cF" type="number" step="0.01" min="0"> m</label><label>To <input id="cT" type="number" step="0.01" min="0"> m</label><button class="btn sm" id="cBest">Best</button></div><div class="cres" id="cR"></div></div><ol id="dL"></ol><div class="src" id="dS"></div></aside>
@@ -168,13 +168,13 @@ try{viewer=new C.Viewer('cz',{baseLayer:new C.ImageryLayer(imagery),terrainProvi
 catch(e){$('err').style.display='grid';return}
 const scene=viewer.scene,globe=scene.globe,cam=viewer.camera;
 viewer.clock.currentTime=C.JulianDate.fromIso8601('2026-08-20T21:30:00Z');viewer.clock.shouldAnimate=false;
-scene.skyAtmosphere.show=true;globe.enableLighting=true;globe.dynamicAtmosphereLighting=true;globe.showGroundAtmosphere=true;scene.fog.enabled=true;scene.fog.density=2.2e-4;scene.fog.minimumBrightness=.02;scene.skyAtmosphere.hueShift=-.04;scene.skyAtmosphere.brightnessShift=-.25;scene.skyAtmosphere.saturationShift=-.2;
+scene.skyAtmosphere.show=true;globe.enableLighting=false;globe.dynamicAtmosphereLighting=false;globe.showGroundAtmosphere=true;scene.fog.enabled=true;scene.fog.density=2.2e-4;scene.fog.minimumBrightness=.35;scene.skyAtmosphere.hueShift=0;scene.skyAtmosphere.brightnessShift=.05;scene.skyAtmosphere.saturationShift=-.05;
 const MOBILE=matchMedia('(max-width:760px)').matches;viewer.resolutionScale=Math.min(devicePixelRatio||1,2);viewer.useBrowserRecommendedResolution=false;
 scene.highDynamicRange=false;scene.msaaSamples=MOBILE?2:4;scene.postProcessStages.fxaa.enabled=true;
-globe.maximumScreenSpaceError=1.5;globe.tileCacheSize=600;globe.baseColor=C.Color.fromCssColorString('#2B2A33');
+globe.maximumScreenSpaceError=1.5;globe.tileCacheSize=600;globe.baseColor=C.Color.fromCssColorString('#8F8C86');
 // moody "data-forward" basemap: darkened, desaturated satellite + hillshade relief (snow reads as soft grey, not glare)
-{const L0=viewer.imageryLayers.get(0);L0.brightness=.5;L0.contrast=1.1;L0.saturation=.6;L0.colorToAlpha=new C.Color(.9,.92,.95,1);L0.colorToAlphaThreshold=.42;window.__gsv=viewer;
- C.ArcGisMapServerImageryProvider.fromUrl('https://services.arcgisonline.com/arcgis/rest/services/Elevation/World_Hillshade/MapServer').then(hp=>{const hl=viewer.imageryLayers.addImageryProvider(hp,1);hl.alpha=.28}).catch(()=>{})}
+{const L0=viewer.imageryLayers.get(0);L0.brightness=1.05;L0.contrast=1.05;L0.saturation=.95;L0.colorToAlpha=new C.Color(.9,.92,.95,1);L0.colorToAlphaThreshold=.42;window.__gsv=viewer;
+ C.ArcGisMapServerImageryProvider.fromUrl('https://services.arcgisonline.com/arcgis/rest/services/Elevation/World_Hillshade/MapServer').then(hp=>{const hl=viewer.imageryLayers.addImageryProvider(hp,1);hl.alpha=.16}).catch(()=>{})}
 const ao=scene.postProcessStages.ambientOcclusion;if(ao){ao.enabled=false}
 const bl=scene.postProcessStages.bloom;bl.enabled=false;bl.uniforms.contrast=119;bl.uniforms.brightness=-0.35;bl.uniforms.glowOnly=false;bl.uniforms.delta=1;bl.uniforms.sigma=2.2;bl.uniforms.stepSize=1;
 globe.depthTestAgainstTerrain=true;
@@ -200,7 +200,7 @@ const nbEnts=[];for(const [k,o] of Object.entries(D.nbc))for(const r of o.r){
 $('tNb').onchange=e=>nbEnts.forEach(n=>n.show=e.target.checked);
 const claimEnts=D.claims.map(r=>viewer.entities.add({show:false,polyline:{positions:ring(r),width:1.2,material:C.Color.fromCssColorString('#EBDDAF').withAlpha(.7),clampToGround:true}}));
 $('tClaims').onchange=e=>claimEnts.forEach(c=>c.show=e.target.checked);
-const dim=on=>{zoneFills.forEach(z=>z.show=!on);const b=viewer.imageryLayers.get(0);b.brightness=on?.42:.5};
+const dim=on=>{zoneFills.forEach(z=>z.show=!on);const b=viewer.imageryLayers.get(0);b.brightness=on?.8:1.05};
 $('tGlobe').onchange=e=>{globe.translucency.enabled=e.target.checked;dim(e.target.checked)};
 // ---- holes: hang collars on the terrain surface
 $('lp').textContent='Placing drill collars on the terrain…';
