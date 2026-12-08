@@ -135,7 +135,9 @@ viewer.clock.currentTime=C.JulianDate.fromIso8601('2026-08-20T21:30:00Z');viewer
 scene.skyAtmosphere.show=true;globe.enableLighting=true;globe.dynamicAtmosphereLighting=true;globe.showGroundAtmosphere=true;scene.fog.enabled=true;scene.fog.density=1.2e-4;
 const MOBILE=matchMedia('(max-width:760px)').matches;viewer.resolutionScale=Math.min(devicePixelRatio||1,2);viewer.useBrowserRecommendedResolution=false;
 scene.highDynamicRange=false;scene.msaaSamples=MOBILE?2:4;scene.postProcessStages.fxaa.enabled=true;
-globe.maximumScreenSpaceError=1.5;globe.tileCacheSize=600;globe.baseColor=C.Color.fromCssColorString('#0A0520');
+globe.maximumScreenSpaceError=1.5;globe.tileCacheSize=600;globe.baseColor=C.Color.fromCssColorString('#5A544B');
+// mute snow/glacier: knock out near-white imagery so the rock-grey base shows through
+{const L0=viewer.imageryLayers.get(0);L0.colorToAlpha=new C.Color(.93,.95,.97,1);L0.colorToAlphaThreshold=.3;L0.saturation=.9;window.__gsv=viewer}
 const ao=scene.postProcessStages.ambientOcclusion;if(ao){ao.enabled=false}
 const bl=scene.postProcessStages.bloom;bl.enabled=false;bl.uniforms.contrast=119;bl.uniforms.brightness=-0.35;bl.uniforms.glowOnly=false;bl.uniforms.delta=1;bl.uniforms.sigma=2.2;bl.uniforms.stepSize=1;
 globe.depthTestAgainstTerrain=true;
