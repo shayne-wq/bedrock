@@ -383,6 +383,114 @@ function shareUrl(token, embed) {
          `&api=${encodeURIComponent(api)}${embed ? "&embed=1" : ""}`;
 }
 
+
+/* ---------------------------------------------------------- the card --
+ *
+ * A share link is a URL. Pasted into an email it is a blue line of text
+ * that says nothing about what is on the other end, and a prospect who
+ * has never heard of us has no reason to press it. The card is the same
+ * link wearing the deck: a picture, the project, what it is.
+ *
+ * IT IS BUILT FOR EMAIL, WHICH IS NOT THE WEB. Tables, every rule
+ * inline, no flexbox, no custom properties. A <style> block does not
+ * survive a paste into Gmail or Outlook, so the card must not depend on
+ * one. Outlook renders through Word and ignores max-width, which is why
+ * the width is on the attribute as well.
+ *
+ * THE PICTURE CANNOT COME FROM brand.logo. Those are base64 data URIs,
+ * and Gmail strips data: in an <img src>. Mail clients fetch pictures
+ * over http(s) or not at all, so the card uses a hosted still, by
+ * convention /assets/sig/<project slug>-still.jpg. When a project has
+ * not got one the card drops to type alone rather than shipping a
+ * broken image icon, which is worse than no picture.
+ */
+const CARD_W = 520;
+let cardPic = undefined;          // undefined = not asked yet, null = none
+
+async function cardPicture() {
+  if (cardPic !== undefined) return cardPic;
+  const slug = (project?.slug || "").replace(/[^a-z0-9-]/gi, "");
+  if (!slug) return (cardPic = null);
+  const url = `${location.origin}/assets/sig/${slug}-still.jpg`;
+  try {
+    /* Asked once, and only for the picture's existence -- a HEAD is
+       enough and costs nothing. If the probe itself fails (offline,
+       blocked) we fall back to type rather than guessing it is there. */
+    const r = await fetch(url, { method: "HEAD", cache: "no-store" });
+    cardPic = r.ok ? url : null;
+  } catch { cardPic = null; }
+  return cardPic;
+}
+
+/** What the subtitle is allowed to say.
+ *
+ *  Only things the console actually knows. A count that is wrong in a
+ *  cold email is worse than no count: the reader opens the deck, counts,
+ *  and now the number is the thing they remember. */
+function cardFacts() {
+  const bits = ["Interactive 3D deck"];
+  if (chapters.length) {
+    bits.push(`${chapters.length} chapter${chapters.length === 1 ? "" : "s"}`);
+  }
+  if (project?.commodity) bits.push(esc(project.commodity));
+  if (project?.location) bits.push(esc(project.location));
+  bits.push("opens in your browser");
+  return bits.join(" &middot; ");
+}
+
+function cardHtml(token, pic) {
+  const href = esc(shareUrl(token, false));
+  const title = esc(deck?.title || project?.name || "Interactive deck");
+  const F = "'Space Grotesk','Helvetica Neue',Helvetica,Arial,sans-serif";
+  const picRow = pic ? `
+  <tr><td style="padding:0;line-height:0;font-size:0;">
+    <a href="${href}" style="text-decoration:none;border:0;"><img src="${esc(pic)}" width="${CARD_W}" alt="${title} &ndash; interactive 3D deck" style="display:block;width:${CARD_W}px;height:auto;max-width:100%;border:0;outline:none;-ms-interpolation-mode:bicubic;"></a>
+  </td></tr>` : "";
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="${CARD_W}" style="border-collapse:separate;width:${CARD_W}px;max-width:100%;border:1px solid #dcdfe0;border-radius:10px;overflow:hidden;background-color:#ffffff;">${picRow}
+  <tr><td style="padding:12px 15px;">
+    <a href="${href}" style="text-decoration:none;border:0;display:block;">
+      <span style="display:block;font-family:${F};font-size:14px;line-height:18px;font-weight:700;color:#16181a;">${title}</span>
+      <span style="display:block;padding-top:3px;font-family:${F};font-size:12.5px;line-height:16px;color:#55585d;">${cardFacts()}</span>
+    </a>
+  </td></tr>
+</table>`;
+}
+
+async function copyCard(token) {
+  const html = cardHtml(token, await cardPicture());
+  /* The plain-text arm is not a nicety. A composer in plain-text mode
+     takes it, and without it the paste is empty -- the link disappears
+     and the sender does not notice until the reply never comes. */
+  const text = `${deck?.title || project?.name || "Deck"} \u2014 ${shareUrl(token, false)}`;
+  try {
+    if (window.ClipboardItem && navigator.clipboard?.write) {
+      await navigator.clipboard.write([new ClipboardItem({
+        "text/html": new Blob([html], { type: "text/html" }),
+        "text/plain": new Blob([text], { type: "text/plain" })
+      })]);
+    } else {
+      /* execCommand takes a rich SELECTION, so the markup has to be on
+         the page and visible to the engine -- off-screen, not
+         display:none, which it would skip. */
+      const holder = document.createElement("div");
+      holder.style.cssText = "position:fixed;left:-9999px;top:0;";
+      holder.innerHTML = html;
+      document.body.appendChild(holder);
+      const r = document.createRange();
+      r.selectNodeContents(holder);
+      const sel = getSelection();
+      sel.removeAllRanges(); sel.addRange(r);
+      const ok = document.execCommand("copy");
+      sel.removeAllRanges(); holder.remove();
+      if (!ok) throw new Error("refused");
+    }
+    toast(cardPic ? "Card copied — paste it into the email"
+                  : "Card copied (no picture for this project yet)");
+  } catch {
+    toast("Copy failed", true);
+  }
+}
+
 /** The snippet, on the page, already filled in.
  *
  *  It used to live behind a button on a row of a table inside a panel called
@@ -471,6 +579,7 @@ function renderShares() {
         <td class="n mono">${fmtDate(l.created_at)}</td>
         <td class="n"><div class="row-actions" style="justify-content:flex-end">
           <button class="btn sm" data-copy="${esc(l.token)}" ${dead ? "disabled" : ""}>Copy link</button>
+          <button class="btn sm" data-card="${esc(l.token)}" ${dead ? "disabled" : ""}>Copy card</button>
           <button class="btn sm" data-embed="${esc(l.token)}" ${dead || !l.allow_embed ? "disabled" : ""}>Embed</button>
           ${l.revoked_at || isClient ? "" : `<button class="btn sm danger" data-rev="${l.id}">Revoke</button>`}
         </div></td></tr>`;
@@ -479,6 +588,8 @@ function renderShares() {
   el.querySelectorAll("[data-copy]").forEach((b) =>
     b.onclick = () => navigator.clipboard.writeText(shareUrl(b.dataset.copy, false))
       .then(() => toast("Link copied"), () => toast("Copy failed", true)));
+  el.querySelectorAll("[data-card]").forEach((b) =>
+    b.onclick = () => copyCard(b.dataset.card));
   el.querySelectorAll("[data-embed]").forEach((b) =>
     b.onclick = () => embedSnippet(b.dataset.embed));
   el.querySelectorAll("[data-rev]").forEach((b) =>
