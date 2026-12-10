@@ -1009,7 +1009,7 @@ export function classify(file) {
   }
   // .kmz/.shp/.zip look like claims but are not readable, so they are routed
   // there deliberately: putAux refuses them by name and says what to export
-  // instead, which beats "unrecognised" for a file that plainly is a boundary.
+  // instead, which beats "unrecognized" for a file that plainly is a boundary.
   if (/\.(kmz|shp|zip)$/.test(n)) return { kind: "site", part: "outline" };
 
   // A CSV is the ambiguous one: it could be a block model, or collars whose

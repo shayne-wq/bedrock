@@ -850,7 +850,7 @@ export function magProduct(name) {
 // number, a "<" prefix, or the detection limit itself.
 
 /** Elements worth offering by default. Not exhaustive — any numeric column can
- *  be chosen — but these are recognised without being told. */
+ *  be chosen — but these are recognized without being told. */
 const ELEMENTS = ["au", "ag", "cu", "pb", "zn", "mo", "ni", "co", "as", "sb",
                   "bi", "w", "sn", "li", "u", "ce", "la", "s", "fe", "hg", "te"];
 
@@ -877,7 +877,7 @@ export function readGeochem(text, what = "geochem", element) {
       `longitude/latitude. Columns present: ${header.join(", ")}`);
   }
 
-  // Which element? Named one wins; otherwise the first recognised element
+  // Which element? Named one wins; otherwise the first recognized element
   // column. Never silently pick an arbitrary numeric column — "the third
   // column happened to be numeric" is not an assay.
   let iv = -1, name = element || null;

@@ -124,7 +124,7 @@ a:hover { text-decoration: underline; }
   font-family: var(--mono); font-size: 10px; letter-spacing: .1em;
   text-transform: uppercase; color: var(--ink-mute); padding: 18px 10px 7px;
 }
-/* The organisation switcher. Only drawn when there is more than one company to
+/* The organization switcher. Only drawn when there is more than one company to
    switch between, so most accounts never see it. Sized to the rail rather than
    inheriting the 200px min-width every other select in the console takes — the
    rail is 240px wide with 16px of padding, and a 200px control plus its arrow

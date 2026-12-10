@@ -47,7 +47,7 @@ export async function renderDeck(id, view) {
   if (error) return fail("Deck", error);
   if (!d) {
     view.innerHTML = `<div class="empty"><h3>Deck not found</h3>
-      <p>It may have been deleted, or belongs to another organisation.</p>
+      <p>It may have been deleted, or belongs to another organization.</p>
       <a class="btn" href="#/">Back to projects</a></div>`;
     return;
   }
@@ -405,21 +405,30 @@ function shareUrl(token, embed) {
  * broken image icon, which is worse than no picture.
  */
 const CARD_W = 520;
-let cardPic = undefined;          // undefined = not asked yet, null = none
+const cardPics = new Map();       // slug -> url | null
 
-async function cardPicture() {
-  if (cardPic !== undefined) return cardPic;
-  const slug = (project?.slug || "").replace(/[^a-z0-9-]/gi, "");
-  if (!slug) return (cardPic = null);
-  const url = `${location.origin}/assets/sig/${slug}-still.jpg`;
-  try {
-    /* Asked once, and only for the picture's existence -- a HEAD is
-       enough and costs nothing. If the probe itself fails (offline,
-       blocked) we fall back to type rather than guessing it is there. */
-    const r = await fetch(url, { method: "HEAD", cache: "no-store" });
-    cardPic = r.ok ? url : null;
-  } catch { cardPic = null; }
-  return cardPic;
+/* THE ANIMATED CARD FIRST. A still of a 3D deck looks like a screenshot
+   of a slide; the loop is the thing that says "this moves, and you can
+   drive it", which is the whole pitch. Outlook freezes it on frame one
+   and that frame still reads, so the animation costs nothing where it
+   is not supported.
+   The .jpg stays as the fallback for a project that has no loop yet. */
+async function cardPicture(slug) {
+  slug = (slug || "").replace(/[^a-z0-9-]/gi, "");
+  if (!slug) return null;
+  if (cardPics.has(slug)) return cardPics.get(slug);
+  let found = null;
+  for (const name of [`${slug}-card.gif`, `${slug}-still.jpg`]) {
+    const url = `${location.origin}/assets/sig/${name}`;
+    try {
+      /* HEAD only -- the existence is all we need, and on a 2.6 MB
+         loop a GET to find out would be absurd. */
+      const r = await fetch(url, { method: "HEAD", cache: "no-store" });
+      if (r.ok) { found = url; break; }
+    } catch { /* offline or blocked: try the next, then give up */ }
+  }
+  cardPics.set(slug, found);
+  return found;
 }
 
 /** What the subtitle is allowed to say.
@@ -427,10 +436,10 @@ async function cardPicture() {
  *  Only things the console actually knows. A count that is wrong in a
  *  cold email is worse than no count: the reader opens the deck, counts,
  *  and now the number is the thing they remember. */
-function cardFacts() {
+function cardFacts(nChapters) {
   const bits = ["Interactive 3D deck"];
-  if (chapters.length) {
-    bits.push(`${chapters.length} chapter${chapters.length === 1 ? "" : "s"}`);
+  if (nChapters) {
+    bits.push(`${nChapters} chapter${nChapters === 1 ? "" : "s"}`);
   }
   /* Commodity and location are deliberately NOT here. "Au" means
      nothing to a generalist reader, the location is usually long enough
@@ -442,9 +451,9 @@ function cardFacts() {
   return bits.join(" &middot; ");
 }
 
-function cardHtml(token, pic) {
+function cardHtml(token, pic, name, nChapters) {
   const href = esc(shareUrl(token, false));
-  const title = esc(deck?.title || project?.name || "Interactive deck");
+  const title = esc(name || "Interactive deck");
   const F = "'Space Grotesk','Helvetica Neue',Helvetica,Arial,sans-serif";
   const picRow = pic ? `
   <tr><td style="padding:0;line-height:0;font-size:0;">
@@ -454,18 +463,22 @@ function cardHtml(token, pic) {
   <tr><td style="padding:12px 15px;">
     <a href="${href}" style="text-decoration:none;border:0;display:block;">
       <span style="display:block;font-family:${F};font-size:14px;line-height:18px;font-weight:700;color:#16181a;">${title}</span>
-      <span style="display:block;padding-top:3px;font-family:${F};font-size:12.5px;line-height:16px;color:#55585d;">${cardFacts()}</span>
+      <span style="display:block;padding-top:3px;font-family:${F};font-size:12.5px;line-height:16px;color:#55585d;">${cardFacts(nChapters)}</span>
     </a>
   </td></tr>
 </table>`;
 }
 
-async function copyCard(token) {
-  const html = cardHtml(token, await cardPicture());
+async function copyCard(token, opts) {
+  const name = opts?.name || deck?.title || project?.name;
+  const slug = opts?.slug ?? project?.slug;
+  const n = opts?.chapters ?? chapters.length;
+  const pic = await cardPicture(slug);
+  const html = cardHtml(token, pic, name, n);
   /* The plain-text arm is not a nicety. A composer in plain-text mode
      takes it, and without it the paste is empty -- the link disappears
      and the sender does not notice until the reply never comes. */
-  const text = `${deck?.title || project?.name || "Deck"} \u2014 ${shareUrl(token, false)}`;
+  const text = `${name || "Deck"} \u2014 ${shareUrl(token, false)}`;
   try {
     if (window.ClipboardItem && navigator.clipboard?.write) {
       await navigator.clipboard.write([new ClipboardItem({
@@ -488,11 +501,37 @@ async function copyCard(token) {
       sel.removeAllRanges(); holder.remove();
       if (!ok) throw new Error("refused");
     }
-    toast(cardPic ? "Card copied — paste it into the email"
-                  : "Card copied (no picture for this project yet)");
+    toast(pic ? "Card copied — paste it into the email"
+              : "Card copied (no picture for this project yet)");
   } catch {
     toast("Copy failed", true);
   }
+}
+
+/** Copy a deck's card from somewhere that is not the deck page.
+ *
+ *  The Sharing panel is two clicks in -- project, deck, Sharing -- and
+ *  the first place anyone looks for "send this to someone" is the deck
+ *  list on the project page. This takes the deck's own id and finds its
+ *  live link on demand, so the project page does not have to load every
+ *  deck's links to draw a button almost nobody presses.
+ */
+export async function copyCardFor({ id, name, slug, chapters: n }) {
+  const { data, error } = await db.from("share_links")
+    .select("token,revoked_at,expires_at")
+    .eq("deck_id", id).is("revoked_at", null)
+    .order("created_at", { ascending: false });
+  if (error) return fail("Copy card", error);
+  const now = Date.now();
+  const live = (data || []).find((l) =>
+    !l.expires_at || new Date(l.expires_at).getTime() > now);
+  /* No link means nothing to send. Saying so is better than copying a
+     card whose button goes nowhere -- which is what a card built on a
+     revoked token is. */
+  if (!live) {
+    return toast("That deck has no live share link yet — make one in Sharing.", true);
+  }
+  await copyCard(live.token, { name, slug, chapters: n });
 }
 
 /** The snippet, on the page, already filled in.

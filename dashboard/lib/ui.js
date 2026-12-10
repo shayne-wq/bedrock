@@ -27,7 +27,7 @@ export const db = CONFIGURED && createClient
 
 /** Mutable app state. An object rather than exported `let`s so consumers always
  *  read the current value instead of a stale copy of the binding. */
-// `orgId` is which organisation the console is currently showing. It used to be
+// `orgId` is which organization the console is currently showing. It used to be
 // implicit — every screen read orgs[0] — and since orgs are ordered by name that
 // silently meant the alphabetically first company. Three orgs in, that put "Elk
 // Gold Mining Corp." over a list of everyone's projects, and pointed People,

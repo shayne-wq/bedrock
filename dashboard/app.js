@@ -11,7 +11,7 @@ import {
 import { CONFIG } from "./config.js";
 import { ingestWizard, uploadAux, putAux, routeFiles, purgeDatasetFiles } from "./ingest.js";
 import { sniff } from "./lib/formats.js";
-import { renderDeck } from "./deck.js";
+import { renderDeck, copyCardFor } from "./deck.js";
 import { renderDrilling, syncFromUpload } from "./drilling.js";
 import { renderStudio, teardownStudio } from "./studio.js";
 import { STAGES, stageEvidence } from "./lib/stage.js";
@@ -310,10 +310,10 @@ async function route() {
   // the worst possible moment for it.
   teardownStudio();
 
-  // An invited client has NO organisation until the invitation is redeemed,
+  // An invited client has NO organization until the invitation is redeemed,
   // and it can only be redeemed by them, signed in, holding a verified address.
   // So it happens here, once, before anything tries to list their projects —
-  // otherwise their first sign-in shows "create your first organisation" and
+  // otherwise their first sign-in shows "create your first organization" and
   // the deck we built for them is nowhere.
   //
   // Failure is swallowed on purpose: on a deployment where the migration has
@@ -324,8 +324,8 @@ async function route() {
     try {
       const { data: n, error } = await db.rpc("redeem_invites");
       if (!error && n > 0) {
-        toast(n === 1 ? "You have been added to an organisation"
-                      : `You have been added to ${n} organisations`);
+        toast(n === 1 ? "You have been added to an organization"
+                      : `You have been added to ${n} organizations`);
       }
     } catch { /* no such function yet */ }
   }
@@ -350,14 +350,14 @@ async function route() {
   const org = currentOrg();
   const all = viewingAll();
   const switcher = state.orgs.length > 1
-    ? `<span class="sec">Organisation</span>
-       <select id="orgsel" class="orgsel" aria-label="Which organisation">
-         <option value="${ALL_ORGS}"${all ? " selected" : ""}>All organisations</option>
+    ? `<span class="sec">Organization</span>
+       <select id="orgsel" class="orgsel" aria-label="Which organization">
+         <option value="${ALL_ORGS}"${all ? " selected" : ""}>All organizations</option>
          ${state.orgs.map((o) => `<option value="${esc(o.id)}"${
            !all && org && o.id === org.id ? " selected" : ""}>${esc(o.name)}</option>`).join("")}
        </select>`
     : "";
-  // People is per-organisation by construction — `org_people` takes one org, the
+  // People is per-organization by construction — `org_people` takes one org, the
   // invites query filters on one, and a role means nothing across three. So it
   // leaves the rail in All mode rather than offering a page that cannot answer
   // "whose people?".
@@ -380,9 +380,9 @@ async function loadOrgs() {
   const { data, error } = await db.from("orgs").select("id, name, slug").order("name");
   // Assign either way. Returning early on error left the previous value in
   // place, so a single failed load could strand the console showing "create
-  // your first organisation" to someone who already had one.
+  // your first organization" to someone who already had one.
   state.orgs = data || [];
-  if (error) fail("Organisations", error);
+  if (error) fail("Organizations", error);
 
   // Which hat the signed-in person wears. A client sees their deck and edits
   // it; they do not see People, and the database will refuse the writes the
@@ -401,7 +401,7 @@ async function loadOrgs() {
   }
 }
 
-/** The organisation the console is currently showing.
+/** The organization the console is currently showing.
  *
  *  Everything used to read `orgs[0]`, which is the alphabetically first company
  *  because `loadOrgs` orders by name. With one org that was invisible; with
@@ -412,7 +412,7 @@ async function loadOrgs() {
  *  trusted: an org that was left, revoked or deleted would otherwise strand the
  *  console pointing at something the database will not return. */
 const ORG_KEY = "bedrock.console.org";
-/* "All organisations" is a VIEW, not a permission.
+/* "All organizations" is a VIEW, not a permission.
  *
  * Holding several companies, you already reach every one of them — membership
  * is what grants access and you are a member of each. What was missing was
@@ -463,7 +463,7 @@ const ROLE_NOTE = {
   client: "Edits their decks — slides, captions, cameras, running order. Cannot delete the project, its data, or share links.",
   member: "Full access to projects and data. Can delete both.",
   admin: "Everything a member can do, plus inviting and removing people.",
-  owner: "The organisation's owner.",
+  owner: "The organization's owner.",
 };
 
 async function renderPeople() {
@@ -471,14 +471,14 @@ async function renderPeople() {
     <h1>People</h1></header>${skeleton(3)}`;
 
   const org = currentOrg();
-  // A null org here means "All organisations", NOT "you have none". Sending
-  // somebody who owns three companies to "create your organisation" would be
+  // A null org here means "All organizations", NOT "you have none". Sending
+  // somebody who owns three companies to "create your organization" would be
   // both wrong and alarming. People is per-org — org_people() takes one, the
   // invites query filters on one — so ask which, rather than guessing.
   if (!org && state.orgs.length) {
     view.innerHTML = `<header class="page"><h1>People</h1></header>
-      <div class="empty"><h3>Which organisation?</h3>
-      <p>Access is granted per organisation, so this page needs one. Pick a
+      <div class="empty"><h3>Which organization?</h3>
+      <p>Access is granted per organization, so this page needs one. Pick a
          company in the sidebar — you are viewing all ${state.orgs.length}.</p>
       <a class="btn" href="#/">Back to projects</a></div>`;
     return;
@@ -492,7 +492,7 @@ async function renderPeople() {
   }
 
   // The org's projects come along so the invitation can say what it grants
-  // rather than naming an organisation and leaving the reader to guess.
+  // rather than naming an organization and leaving the reader to guess.
   const [{ data: people, error: pe }, { data: invites, error: ie }, { data: projs }] =
     await Promise.all([
       db.rpc("org_people", { p_org: org.id }),
@@ -587,7 +587,7 @@ async function renderPeople() {
 }
 
 /** @param {{id:string,name:string}} org
- *  @param {string[]} projectNames  what this organisation actually holds */
+ *  @param {string[]} projectNames  what this organization actually holds */
 function inviteModal(org, projectNames = []) {
   /* Say what the invitation grants, in the words of the thing being granted.
      Access is per ORGANISATION — there is no project-level membership in the
@@ -599,8 +599,8 @@ function inviteModal(org, projectNames = []) {
     ? `They will be able to reach <b>${esc(projectNames[0])}</b>.`
     : projectNames.length > 1
       ? `They will be able to reach all ${projectNames.length} of this
-         organisation's projects — ${esc(projectNames.join(", "))}.`
-      : `This organisation has no projects yet — they will see whatever it holds
+         organization's projects — ${esc(projectNames.join(", "))}.`
+      : `This organization has no projects yet — they will see whatever it holds
          when it has one.`;
   modal(`<h2>Invite someone to ${esc(org.name)}</h2>
     <p class="sub">They sign in at this console with the address you enter. The
@@ -682,8 +682,8 @@ async function renderHome() {
   const all = viewingAll();
 
   // Scoped to the org on screen, unless you have asked for all of them. The
-  // query had no org filter at all once, so RLS returned every organisation's
-  // projects under one organisation's name — which is the state this mode makes
+  // query had no org filter at all once, so RLS returned every organization's
+  // projects under one organization's name — which is the state this mode makes
   // deliberate and legible instead of accidental.
   let q = db.from("projects")
     .select("id, name, commodity, location, stage, created_at, org_id, decks(id)")
@@ -697,7 +697,7 @@ async function renderHome() {
     <header class="page"><div class="row">
       <div class="grow">
         <span class="eyebrow">${all
-          ? `All organisations · ${state.orgs.length}`
+          ? `All organizations · ${state.orgs.length}`
           : esc(org.name)}</span>
         <h1>Projects</h1>
       </div>
@@ -705,7 +705,7 @@ async function renderHome() {
         // No New project here on purpose: it writes `org_id`, and in this mode
         // there is no answer to which company it belongs to. Offering it and
         // picking one for you is how a project lands in the wrong company.
-        ? `<span class="hint">Pick an organisation to add a project</span>`
+        ? `<span class="hint">Pick an organization to add a project</span>`
         : `<button class="btn primary" id="newp">New project</button>`}
     </div></header>
     ${!projects.length ? `
@@ -716,11 +716,11 @@ async function renderHome() {
         ${all
           // Same reason as the header: this button writes an org_id, and in All
           // mode there is none to write. It would throw on currentOrg().id.
-          ? `<p class="hintline">Pick an organisation in the sidebar to create one.</p>`
+          ? `<p class="hintline">Pick an organization in the sidebar to create one.</p>`
           : `<button class="btn primary" id="newp2">Create the first one</button>`}
       </div>` : `
       <div class="panel"><div class="tablewrap"><table>
-        <thead><tr>${all ? "<th>Organisation</th>" : ""}
+        <thead><tr>${all ? "<th>Organization</th>" : ""}
           <th>Project</th><th>Commodity</th><th>Stage</th><th>Location</th>
           <th class="n">Decks</th><th class="n">Created</th></tr></thead>
         <tbody>${projects.map((p) => `
@@ -747,16 +747,16 @@ function renderFirstOrg() {
   view.innerHTML = `
     <header class="page">
       <span class="eyebrow">Welcome</span>
-      <h1>Create your organisation</h1>
+      <h1>Create your organization</h1>
       <p>Projects, decks, share links and view analytics all belong to an
-         organisation. You will be its owner.</p>
+         organization. You will be its owner.</p>
     </header>
     <div class="panel" style="max-width:460px">
       <div class="field">
-        <label for="on">Organisation name</label>
+        <label for="on">Organization name</label>
         <input type="text" id="on" placeholder="Northern Gold Corp">
       </div>
-      <button class="btn primary" id="mk">Create organisation</button>
+      <button class="btn primary" id="mk">Create organization</button>
     </div>`;
   $("mk").onclick = async () => {
     const name = $("on").value.trim();
@@ -768,7 +768,7 @@ function renderFirstOrg() {
       name, slug: slugify(name) + "-" + Math.random().toString(36).slice(2, 6),
     });
     $("mk").disabled = false;
-    if (error) return fail("Create organisation", error);
+    if (error) return fail("Create organization", error);
     await loadOrgs();
     route();
   };
@@ -776,13 +776,13 @@ function renderFirstOrg() {
 
 function newProject() {
   /* Which company this belongs to, resolved ONCE here rather than at the insert.
-     A project is owned by an organisation from the moment it exists, and in
-     "All organisations" there is no answer — so refuse rather than pick one.
+     A project is owned by an organization from the moment it exists, and in
+     "All organizations" there is no answer — so refuse rather than pick one.
      The button is not drawn in that mode, so this is the second line of
      defence; it exists because the UI being unable to reach a write is not the
      same as the write being safe. */
   const org = currentOrg();
-  if (!org) return toast("Pick an organisation in the sidebar first", true);
+  if (!org) return toast("Pick an organization in the sidebar first", true);
   modal(`
     <h2>New project</h2>
     <p class="sub">A project holds one or more zones — add the first after it
@@ -845,7 +845,7 @@ async function renderProject(id) {
   if (error) return fail("Project", error);
   if (!p) {
     view.innerHTML = `<div class="empty"><h3>Project not found</h3>
-      <p>It may have been deleted, or it belongs to an organisation you are not
+      <p>It may have been deleted, or it belongs to an organization you are not
          a member of.</p>
       <a class="btn" href="#/">Back to projects</a></div>`;
     return;
@@ -1112,7 +1112,7 @@ async function renderProject(id) {
       <p class="lead" style="margin:0 0 12px">Companies whose tenure surrounds
          this project, read from the register in your uploaded boundary file.
          A logo is the difference between a name a generalist has never heard
-         and one they recognise, which is most of why this layer is worth a
+         and one they recognize, which is most of why this layer is worth a
          slide. Companies are listed first because they are what appears on the
          map; everyone else is behind the count at the foot of the list, and on
          the deck they are one anonymous group.</p>
@@ -1130,13 +1130,16 @@ async function renderProject(id) {
         </div>` : `
         <div class="tablewrap"><table>
           <thead><tr><th>Deck</th><th>Status</th><th class="n">Chapters</th>
-            <th class="n">Updated</th></tr></thead>
+            <th class="n">Updated</th><th></th></tr></thead>
           <tbody>${decks.map((d) => `
             <tr style="cursor:pointer" data-go="#/d/${d.id}">
               <td><b>${esc(d.title)}</b></td>
               <td><span class="chip ${d.status === "published" ? "live" : "draft"}">${esc(d.status)}</span></td>
               <td class="n mono">${d.chapters?.length || 0}</td>
               <td class="n mono">${fmtDate(d.updated_at)}</td>
+              <td class="n"><button class="btn sm" data-card="${esc(d.id)}"
+                data-cardname="${esc(d.title)}"
+                data-cardch="${d.chapters?.length || 0}">Copy card</button></td>
             </tr>`).join("")}</tbody>
         </table></div>`}
     </div>`;
@@ -1149,6 +1152,19 @@ async function renderProject(id) {
   };
 
   wire(view);
+  /* The row navigates, so the button has to stop the click reaching it
+     -- otherwise pressing Copy card opens the deck and the copy is
+     thrown away with the page. */
+  view.querySelectorAll("[data-card]").forEach((b) =>
+    b.onclick = (e) => {
+      e.stopPropagation();
+      copyCardFor({
+        id: b.dataset.card,
+        name: b.dataset.cardname,
+        slug: p.slug,
+        chapters: Number(b.dataset.cardch) || 0,
+      });
+    });
   $("editproj").onclick = () => editProject(p);
   view.querySelectorAll("[data-renamezone]").forEach((b) => {
     b.onclick = async () => {
@@ -1277,7 +1293,7 @@ async function renderProject(id) {
       if (!files.length) return;
       const { byKind, unknown } = routeFiles(files);
       const kinds = Object.keys(byKind);
-      // Name what we cannot take. "Unrecognised" for a file we can identify
+      // Name what we cannot take. "Unrecognized" for a file we can identify
       // precisely as a Vulcan block model is a worse answer than telling the
       // user to export CSV — they came here to get their data in, not to be
       // told it is unfamiliar.
@@ -1299,7 +1315,7 @@ async function renderProject(id) {
           done.push(`${kind} (${chosen.length})`);
         } catch (err) { fail(`Save ${kind}`, err); return; }
       }
-      const miss = unknown.length ? `, ${unknown.length} not recognised` : "";
+      const miss = unknown.length ? `, ${unknown.length} not recognized` : "";
       toast(`Loaded ${done.join(", ")} into ${z.name}${miss}`);
       // A collar file is not just a file: it carries the metres this project's
       // drilling programme reports. Hand it on before re-rendering, or the
@@ -1371,7 +1387,7 @@ async function renderProject(id) {
           done.push(`${kind} (${byKind[kind].length})`);
         } catch (err) { fail(`Save ${kind}`, err); return; }
       }
-      const miss = unknown.length ? `, ${unknown.length} not recognised` : "";
+      const miss = unknown.length ? `, ${unknown.length} not recognized` : "";
       toast(`Created ${z.name} and loaded ${done.join(", ")}${miss}`);
       if (drills) return syncFromUpload(p, zs.concat(z), datasets || [], drills, route);
       route();

@@ -905,7 +905,7 @@ function programModal(project, zones, datasets, g, done, prefill = null) {
       if (!r.ok) throw new Error("the collar file could not be fetched (" + r.status + ")");
       const body = await r.json();
       // [easting, northing, id] — the id so the map can name a dot on hover,
-      // which is how an issuer recognises the ground they are looking at.
+      // which is how an issuer recognizes the ground they are looking at.
       return (body.traces || [])
         .filter((t) => Array.isArray(t.collar) && isFinite(t.collar[0]) && isFinite(t.collar[1]))
         .map((t) => [Number(t.collar[0]), Number(t.collar[1]), t.id || null]);
