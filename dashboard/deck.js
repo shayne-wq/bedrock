@@ -432,8 +432,12 @@ function cardFacts() {
   if (chapters.length) {
     bits.push(`${chapters.length} chapter${chapters.length === 1 ? "" : "s"}`);
   }
-  if (project?.commodity) bits.push(esc(project.commodity));
-  if (project?.location) bits.push(esc(project.location));
+  /* Commodity and location are deliberately NOT here. "Au" means
+     nothing to a generalist reader, the location is usually long enough
+     to wrap the line to two, and the picture is already a map of the
+     place. "Opens in your browser" earns its space instead: the one
+     objection to a 3D deck is that it sounds like something you have to
+     install. */
   bits.push("opens in your browser");
   return bits.join(" &middot; ");
 }

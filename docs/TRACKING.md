@@ -8,6 +8,34 @@ Status: 🔴 not started · 🟡 in progress · 🟢 done
 
 ---
 
+## Copy card (2026-12-10) — BUILT
+
+"Copy card" sits beside "Copy link" on every live share link in the deck
+console. It puts the same URL on the clipboard as an email card — a picture,
+the project, what it is — so a link pasted into a cold email stops being a
+blue line of text that says nothing.
+
+Built for email, not the web: tables, every rule inline, width on the
+attribute as well as the style because Outlook renders through Word and
+ignores `max-width`.
+
+**The picture cannot come from `brand.logo`.** Those are base64 data URIs and
+Gmail strips `data:` in an `<img src>`, so a card built from one arrives as a
+broken-image icon. The card uses a hosted still instead, by convention
+`/assets/sig/<project slug>-still.jpg`, probed once with a HEAD. A project
+without one gets a clean typographic card rather than a broken picture — so
+**each new project needs a still dropped at that path** before its card
+carries an image. Williams has one (`williams-still.jpg`, 103 KB, the first
+frame of the chargeability GIF; the GIF itself is 2.6 MB and far too heavy to
+paste into a cold email).
+
+The subtitle says only what the console knows — the chapter count. No hole
+counts or grades: a number that is wrong in a cold email is worse than no
+number, because the reader opens the deck, checks, and that is what they
+remember.
+
+---
+
 ## Context driving this backlog
 
 Two facts reshape the roadmap:
