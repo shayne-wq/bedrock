@@ -54,7 +54,12 @@ export async function renderDeck(id, view) {
   deck = d;
 
   const [{ data: p }, { data: ch }, { data: ln }, { data: ds }, { data: gs }] = await Promise.all([
-    db.from("projects").select("id, name, org_id, commodity").eq("id", d.project_id).single(),
+    /* `slug` is here for the card: the picture is found by
+       /assets/sig/<slug>-card.gif, and without the column the lookup
+       gets undefined, finds nothing, and the card goes out as text
+       with no sign that anything is missing. That is exactly what
+       shipped. */
+    db.from("projects").select("id, name, slug, org_id, commodity").eq("id", d.project_id).single(),
     db.from("chapters").select("*").eq("deck_id", id).order("ord"),
     db.from("share_links").select("*").eq("deck_id", id).order("created_at", { ascending: false }),
     db.from("datasets").select("id, zone_id, kind, synthetic, synthetic_note, stats")
@@ -413,7 +418,14 @@ const cardPics = new Map();       // slug -> url | null
    and that frame still reads, so the animation costs nothing where it
    is not supported.
    The .jpg stays as the fallback for a project that has no loop yet. */
-async function cardPicture(slug) {
+async function cardPicture(slug, name) {
+  /* Derived from the name when the slug is missing, because the cost
+     of being wrong here is silent: no picture, no error, and a card
+     that looks finished. */
+  if (!slug && name) {
+    slug = String(name).toLowerCase().trim()
+      .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  }
   slug = (slug || "").replace(/[^a-z0-9-]/gi, "");
   if (!slug) return null;
   if (cardPics.has(slug)) return cardPics.get(slug);
@@ -473,7 +485,7 @@ async function copyCard(token, opts) {
   const name = opts?.name || deck?.title || project?.name;
   const slug = opts?.slug ?? project?.slug;
   const n = opts?.chapters ?? chapters.length;
-  const pic = await cardPicture(slug);
+  const pic = await cardPicture(slug, name);
   const html = cardHtml(token, pic, name, n);
   /* The plain-text arm is not a nicety. A composer in plain-text mode
      takes it, and without it the paste is empty -- the link disappears
