@@ -9,6 +9,20 @@ import {
   toast, fail, modal, closeModal, skeleton, wire,
 } from "./lib/ui.js";
 import { CONFIG } from "./config.js";
+
+/* The IRis eye, inline. IRis is a different product on a different
+   domain, so a <img src> here would make this table depend on that
+   site being up to draw a 17px button -- and a broken image where an
+   action should be is worse than no action at all. The red pupil is
+   IRis's own mark colour; everything else takes the button's. */
+const IRIS_MARK = `<svg width="17" height="17" viewBox="0 0 32 32" aria-hidden="true"
+  style="display:block">
+  <path d="M2.5 16C7 8.6 12 6.5 16 6.5S25 8.6 29.5 16C25 23.4 20 25.5 16 25.5S7 23.4 2.5 16Z"
+    fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/>
+  <circle cx="16" cy="16" r="5.6" fill="none" stroke="currentColor" stroke-width="2.3"/>
+  <circle cx="16" cy="16" r="2.5" fill="#B3382A"/>
+</svg>`;
+
 import { ingestWizard, uploadAux, putAux, routeFiles, purgeDatasetFiles } from "./ingest.js";
 import { sniff } from "./lib/formats.js";
 import { renderDeck, copyCardFor, copyIrisLinkFor } from "./deck.js";
@@ -1138,9 +1152,11 @@ async function renderProject(id) {
               <td class="n mono">${d.chapters?.length || 0}</td>
               <td class="n mono">${fmtDate(d.updated_at)}</td>
               <td class="n" style="white-space:nowrap">
-                <button class="btn sm" data-iris="${esc(d.id)}"
+                <button class="btn sm iris" data-iris="${esc(d.id)}"
                   data-irisname="${esc(d.title)}"
-                  title="The embed link IRis needs">IRis link</button>
+                  aria-label="Copy the IRis link for ${esc(d.title)}"
+                  title="Copy the IRis link \u2014 paste this into IRis"
+                  >${IRIS_MARK}</button>
                 <button class="btn sm" data-card="${esc(d.id)}"
                 data-cardname="${esc(d.title)}"
                 data-cardch="${d.chapters?.length || 0}">Copy card</button></td>

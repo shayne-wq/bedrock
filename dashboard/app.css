@@ -206,6 +206,18 @@ header.page .row .grow { flex: 1; min-width: 240px; }
   font-family: var(--mono); font-size: 11px; letter-spacing: .03em;
   font-weight: 500; padding: 6px 11px; border-radius: 5px;
 }
+
+/* The IRis button is a mark, not a word. It sits beside Copy card in
+   the deck row, and the row is already two actions wide on a laptop
+   -- a third wordy one pushes the table into a scroll. It keeps a
+   real target: 30px square is above the 24px minimum for a pointer
+   and the title says what it does for anyone who hovers or tabs. */
+.btn.sm.iris {
+  display: inline-grid; place-items: center;
+  width: 30px; height: 30px; padding: 0; vertical-align: middle;
+  margin-right: 6px; color: var(--ink-mute);
+}
+.btn.sm.iris:hover:not(:disabled) { color: var(--ink); }
 .btn:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible,
 textarea:focus-visible, [contenteditable]:focus-visible {
   outline: 2px solid var(--accent-700); outline-offset: 2px;
