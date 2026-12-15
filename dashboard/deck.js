@@ -175,6 +175,7 @@ export async function renderDeck(id, view) {
       <div id="shares"></div>
       ${isClient ? "" : `<div class="row-actions" style="margin-top:14px">
         <button class="btn primary" id="newlink">Create a share link</button>
+        <button class="btn" id="irislink">Use in IRis</button>
       </div>`}
     </div>
 
@@ -317,6 +318,7 @@ export async function renderDeck(id, view) {
   }
 
   if ($("newlink")) $("newlink").onclick = newLink;
+  if ($("irislink")) $("irislink").onclick = irisLink;
   if (!isClient && $("suggest")) {
     $("suggest").onclick = (e) => seedSuggested(e.currentTarget);
   }
@@ -659,6 +661,79 @@ function renderShares() {
       renderEmbedPanel();
       toast("Link revoked");
     });
+}
+
+/* ── a link made for IRis, and for nothing else ─────────────────────
+ *
+ * SHAYNE, 2026-12-14, on pasting a deck into IRis: "it needs to be a
+ * link that only the owners have."
+ *
+ * The share link you email investors should not be the one embedded in
+ * their website, and until now it usually was, because it is the one
+ * closest to hand. They are separate rows here and always have been --
+ * each with its own token, its own domains, its own revoke -- so this
+ * does not add a mechanism. It makes the right row the easy one to
+ * make, which is the only reason the wrong one kept being used.
+ *
+ * WHAT IT SETS, AND WHY EACH:
+ *   label      so a year from now the Sharing table says which link is
+ *              wired into a website and which went out in an email;
+ *   allow_embed true, because this one exists to be framed;
+ *   no expiry  an embedded deck that quietly stops rendering on a
+ *              client's investor page is worse than one that is
+ *              deliberately revoked;
+ *   domains    the client's site. The dialog says plainly what that is
+ *              worth -- a deterrent, not a guarantee -- because the
+ *              embedding page tells us its own address. Revoking is the
+ *              control that holds, and it is one row away.
+ *
+ * AND IT IS NEVER SENT TO ANYBODY. That is the whole of what makes it
+ * private: not a different kind of token, a token with no second copy.
+ */
+function irisLink() {
+  modal(`
+    <h2>Use this deck in IRis</h2>
+    <p class="sub">A separate link, for the website only. Keep it out of
+       emails — then revoking it later takes the embed down and leaves
+       every link you have sent alone.</p>
+    <div class="field"><label for="il">Where it will be embedded</label>
+      <input type="text" id="il" placeholder="ir.company.com, company.com">
+      <p class="hintline">Comma separated, subdomains included. A deterrent
+         rather than a guarantee: the embedding page tells us its own address,
+         so revoking is the control that actually holds. Leave empty to allow
+         any site.</p></div>
+    <div class="row-actions" style="margin-top:16px">
+      <button class="btn primary" id="igo">Create it and copy the link</button>
+      <button class="btn" id="icancel">Cancel</button>
+    </div>`);
+  $("icancel").onclick = closeModal;
+  $("igo").onclick = async () => {
+    const row = {
+      deck_id: deck.id,
+      label: "IRis embed",
+      expires_at: null,
+      allow_embed: true,
+      domains: $("il").value.split(",").map((x) => x.trim().toLowerCase()).filter(Boolean),
+    };
+    const { data, error } = await db.from("share_links").insert(row).select("*").single();
+    if (error) return fail("Create link", error);
+    links.unshift(data);
+    renderShares();
+    renderEmbedPanel();
+    closeModal();
+
+    /* embed=1 is what IRis wants: the deck without the viewer's own
+       chrome. Copied for them, because the next step is pasting it. */
+    const url = shareUrl(data.token, true);
+    try {
+      await navigator.clipboard.writeText(url);
+      toast("Link created and copied. Paste it into IRis.");
+    } catch {
+      /* A clipboard a browser would not give us is not a failed
+         action: the link exists and is in the table below. */
+      toast("Link created. Copy it from the Sharing list below.");
+    }
+  };
 }
 
 function newLink() {
