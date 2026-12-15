@@ -548,6 +548,67 @@ export async function copyCardFor({ id, name, slug, chapters: n }) {
   await copyCard(live.token, { name, slug, chapters: n });
 }
 
+/** Copy the link IRis needs, from the deck list.
+ *
+ *  SHAYNE, 15 December 2026: "let's put the bedrock deck link which we
+ *  paste into iris here" -- on the project's Decks table, beside Copy
+ *  card. It used to be three guesses in: project, deck, Sharing, then
+ *  a modal; and the thing he actually does with a Bedrock deck, every
+ *  time, is paste its link into IRis.
+ *
+ *  REUSED BEFORE MINTED. A token is a key to the deck, so a button
+ *  that makes a new one on every press leaves a trail of live keys
+ *  nobody is tracking. This takes the newest live embeddable link and
+ *  only creates one when there is none -- and says which it did,
+ *  because "copied" is not the same fact as "a new key to your deck
+ *  now exists".
+ *
+ *  NOT location.origin. shareUrl() builds against whatever host the
+ *  console is open on, which is right for a link you are about to send
+ *  someone and wrong here: IRis pins the host to getbedrock.ca and
+ *  refuses anything else, so a link copied from a dashboard running on
+ *  localhost would be rejected at the other end with nothing on either
+ *  screen saying why.
+ */
+export async function copyIrisLinkFor({ id, name }) {
+  const { data, error } = await db.from("share_links")
+    .select("token,label,allow_embed,revoked_at,expires_at")
+    .eq("deck_id", id).is("revoked_at", null)
+    .order("created_at", { ascending: false });
+  if (error) return fail("Copy link", error);
+
+  const now = Date.now();
+  const live = (data || []).filter((l) =>
+    !l.expires_at || new Date(l.expires_at).getTime() > now);
+  /* IRis frames the deck, so a link that forbids embedding renders an
+     empty box there. Only an embeddable one will do. */
+  let token = (live.find((l) => l.allow_embed) || {}).token;
+  let made = false;
+
+  if (!token) {
+    const { data: fresh, error: e2 } = await db.from("share_links").insert({
+      deck_id: id, label: "IRis", allow_embed: true, expires_at: null, domains: [],
+    }).select("token").single();
+    if (e2) return fail("Create link", e2);
+    token = fresh.token;
+    made = true;
+  }
+
+  const api = `${CONFIG.url.replace(/\/$/, "")}/functions/v1`;
+  const url = `https://getbedrock.ca${VIEWER}?t=${encodeURIComponent(token)}` +
+              `&api=${encodeURIComponent(api)}&embed=1`;
+  try {
+    await navigator.clipboard.writeText(url);
+  } catch {
+    /* A copy that silently failed is the worst outcome: he pastes the
+       last thing on the clipboard into IRis and it is not this. */
+    return toast("Could not copy it. The link is in the deck's Sharing panel.", true);
+  }
+  toast(made
+    ? `New share link made for ${name} and copied — paste it into IRis.`
+    : `Link for ${name} copied — paste it into IRis.`);
+}
+
 /** The snippet, on the page, already filled in.
  *
  *  It used to live behind a button on a row of a table inside a panel called

@@ -11,7 +11,7 @@ import {
 import { CONFIG } from "./config.js";
 import { ingestWizard, uploadAux, putAux, routeFiles, purgeDatasetFiles } from "./ingest.js";
 import { sniff } from "./lib/formats.js";
-import { renderDeck, copyCardFor } from "./deck.js";
+import { renderDeck, copyCardFor, copyIrisLinkFor } from "./deck.js";
 import { renderDrilling, syncFromUpload } from "./drilling.js";
 import { renderStudio, teardownStudio } from "./studio.js";
 import { STAGES, stageEvidence } from "./lib/stage.js";
@@ -1137,7 +1137,11 @@ async function renderProject(id) {
               <td><span class="chip ${d.status === "published" ? "live" : "draft"}">${esc(d.status)}</span></td>
               <td class="n mono">${d.chapters?.length || 0}</td>
               <td class="n mono">${fmtDate(d.updated_at)}</td>
-              <td class="n"><button class="btn sm" data-card="${esc(d.id)}"
+              <td class="n" style="white-space:nowrap">
+                <button class="btn sm" data-iris="${esc(d.id)}"
+                  data-irisname="${esc(d.title)}"
+                  title="The embed link IRis needs">IRis link</button>
+                <button class="btn sm" data-card="${esc(d.id)}"
                 data-cardname="${esc(d.title)}"
                 data-cardch="${d.chapters?.length || 0}">Copy card</button></td>
             </tr>`).join("")}</tbody>
@@ -1155,6 +1159,14 @@ async function renderProject(id) {
   /* The row navigates, so the button has to stop the click reaching it
      -- otherwise pressing Copy card opens the deck and the copy is
      thrown away with the page. */
+  /* Same reason as Copy card below: the row navigates, so without
+     stopPropagation the press opens the deck and the clipboard write
+     is thrown away with the page. */
+  view.querySelectorAll("[data-iris]").forEach((b) =>
+    b.onclick = (e) => {
+      e.stopPropagation();
+      copyIrisLinkFor({ id: b.dataset.iris, name: b.dataset.irisname });
+    });
   view.querySelectorAll("[data-card]").forEach((b) =>
     b.onclick = (e) => {
       e.stopPropagation();
