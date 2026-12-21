@@ -1,0 +1,2 @@
+client,project,stage,named_contact,technical_contact,signed_date,kickoff_date,data_complete_date,epsg_confirmed,block_model,layers_usable,layers_reexport,draft_sent_date,approved_date,live_date,share_links,client_signed_in,build_invoice_paid,monthly_billing_start,next_action,next_action_date,notes
+Example Resources Inc.,Example Property,2 Data in,Jane Doe,John Roe,2026-12-08,2026-12-09,,no,no,"collars, surveys, assays","geophysics (.grd)",,,,,no,yes,,Ask for GeoTIFF re-export of mag grid,2026-12-10,Example row: delete before use

@@ -54,6 +54,62 @@ export function isNAD27(code) {
   return Number.isFinite(c) && c >= 26701 && c <= 26722;
 }
 
+/** What an EPSG code means, in words, and whether the VIEWER can draw it.
+ *  Scope mirrors `projDef` in tools/build_present.py — the viewer, not this
+ *  module, is the authority on what a deck can render. This module's own
+ *  `utmFor` is narrower (it refuses NAD27), which only affects the rig map.
+ *
+ *  Exists because the create form used to prefill 26910 (UTM 10N) and every
+ *  project outside southern BC had to notice that and change it. A wrong grid
+ *  is not an error anywhere downstream: the data loads, and the deposit sits
+ *  in the wrong valley. So the code is asked for with no default, and read
+ *  back in words before it is saved.
+ *
+ *  @returns {{ok:boolean, label:string, warn?:string}|null} null when empty */
+export function describeGrid(code) {
+  const raw = String(code ?? "").trim();
+  if (!raw) return null;
+  const c = Number(raw);
+  if (!Number.isInteger(c) || c <= 0) return { ok: false, label: "Not an EPSG code" };
+  const NAMED = {
+    4326: "WGS 84, latitude/longitude",
+    3857: "Web Mercator",
+    3005: "NAD83 / BC Albers",
+    2154: "RGF93 / Lambert-93 (France)",
+    2193: "NZGD2000 / NZ Transverse Mercator",
+    27700: "OSGB36 / British National Grid",
+  };
+  if (NAMED[c]) return {
+    ok: true, label: NAMED[c],
+    warn: c === 4326 || c === 3857
+      ? "Unusual for drilling data, which is almost always in a projected grid in metres. Check the collar file."
+      : undefined,
+  };
+  const z = (n) => `UTM zone ${n}`;
+  if (c >= 32601 && c <= 32660) return { ok: true, label: `WGS 84 / ${z(c - 32600)}N` };
+  if (c >= 32701 && c <= 32760) return { ok: true, label: `WGS 84 / ${z(c - 32700)}S` };
+  if (c >= 26901 && c <= 26923) return { ok: true, label: `NAD83 / ${z(c - 26900)}N` };
+  if (c >= 26701 && c <= 26722) return {
+    ok: true, label: `NAD27 / ${z(c - 26700)}N`,
+    warn: "NAD27 sits up to 200 m from modern imagery without a datum shift, and the rig map is not offered for it. If the data also exists in NAD83, ask for that instead.",
+  };
+  if (c >= 28348 && c <= 28358) return { ok: true, label: `GDA94 / MGA zone ${c - 28300}` };
+  if (c >= 7846 && c <= 7859) return { ok: true, label: `GDA2020 / MGA zone ${c - 7800}` };
+  // NAD83(CSRS) UTM is common in Canadian data and not yet in the viewer.
+  // The codes are not contiguous by zone; listed rather than computed.
+  const CSRS = { 3154: 7, 3155: 8, 3156: 9, 3157: 10, 2955: 11, 2956: 12, 2957: 13,
+    3158: 14, 3159: 15, 3160: 16, 2958: 17, 2959: 18, 2960: 19, 2961: 20, 2962: 21 };
+  const csrs = CSRS[c] || 0;
+  if (csrs) return {
+    ok: false, label: `NAD83(CSRS) / ${z(csrs)}N`,
+    warn: `The viewer cannot draw this grid yet. NAD83(CSRS) and NAD83 differ by about a metre or two, so EPSG ${26900 + csrs} (NAD83 / ${z(csrs)}N) places the same coordinates correctly for display.`,
+  };
+  return {
+    ok: false, label: `EPSG ${c}`,
+    warn: "The viewer cannot draw this grid. Supported: UTM on WGS 84, NAD83, NAD27, MGA, plus BC Albers and a few national grids.",
+  };
+}
+
 const K0 = 0.9996, FE = 500000, FN_S = 10000000;
 const D2R = Math.PI / 180, R2D = 180 / Math.PI;
 
