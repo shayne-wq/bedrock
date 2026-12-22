@@ -1,5 +1,92 @@
 # Bedrock — development tracking
 
+## Live markup and PDF slides (2026-12-22) — STEPS 1 AND 2 BUILT, 3 AND 4 NOT
+
+Spec: "Bedrock spec: live markup and PDF slides". Four steps, in its own
+build order. **Steps 1 and 2 are built and verified; 3 and 4 are not
+started beyond their schema.** The spec says step 2 can ship alone, which
+is what this is.
+
+### 1. Client-ready viewer — BUILT
+
+The standard viewer was Williams' own page wearing a share-link adapter.
+"Omega Pacific Resources" and "Williams" were literals in five places, so
+any other client's deck opened under Omega's name — and the console hands
+every client a link to exactly that page.
+
+The pictures were the worse half. A client mark, a cover photograph and a
+set of rendered stills sit in `williams/data/`. On a hydrated deck they do
+not 404; they load. The leak drew rather than wrote, so nothing looked
+wrong. Each is now asked for only when there is no token.
+
+`deck` returns `company` — the org's display NAME, found via org_id, which
+is itself not forwarded. Verified additive against captured payloads for
+two decks: one key added, none removed, none changed.
+
+**A token now starts the page unbranded.** Keeping Williams' literals as
+defaults is right for every deck that opens and wrong for every one that
+does not: hydration failure never reaches the overwrite, so the failure
+screen announced Omega Pacific to whoever had been sent someone else's
+link. Checked — clean.
+
+Published marks also draw on an ordinary link. They were gated
+`AUTHOR || PRESENT`, so an author could publish an arrow, see it in the
+editor and in Studio, send the link, and the recipient got a bare slide.
+
+### 2. Pen on the normal link — BUILT
+
+Pen button in the viewer's bar: five colours, Undo (Z), Clear (X), P.
+Studio needs no copy — Studio IS this page with `?present=1`.
+
+**The bug underneath was that a presenter's stroke was filed as the
+author's.** Both went into `annos`, the chapter's published layer: it is
+replaced from `areas` on every slide change, so a mark made while talking
+vanished and never came back, and Clear emptied it, deleting the deck's
+own callouts. Session ink is now its own store keyed by slide.
+
+Apple Pencil: a `pointerdown` listener reads `pointerType` ahead of
+Cesium's handler, which reports a position and nothing else. Pen draws,
+touch moves the view, no mode switch. **Logic only — proven with
+synthetic PointerEvents, never on a real Pencil.**
+
+Off for embeds and per deck via `settings.draw === false`.
+
+### 3 and 4. PDF slides, Arrange view — NOT BUILT
+
+Schema is in and applied, which is the part that needed deciding:
+
+- `chapter_kind` gains `page` (own migration — an enum value cannot be
+  used in the transaction that adds it).
+- `deck_files`: one row per uploaded document, not per page, keyed by
+  deck. A page chapter names it in `chapters.slide` as
+  `{"file": <id>, "page": n}`. Without that table, deleting slide 6
+  cannot know whether slides 5 and 7 came out of the same document.
+- RLS matches `chapters` (`is_org_member`), so a client who can add a
+  slide can add the file it needs.
+
+**The viewer skips `kind = 'page'` rows** until the page layer exists, so
+a deck caught half-way through the rollout is short a slide rather than
+showing a blank one with the count insisting it is real.
+
+Still to build: pdf.js page rasterising and upload in the console, the
+page picker, signed page images from `deck`, the page layer and pen-on-page
+in the viewer, and the Arrange grid.
+
+**Two things the spec does not say.** `decks.settings.gate` is enforced in
+the VIEWER, not in `deck` — the payload already carries drill assays
+before anyone passes the gate, so page images would be no safer. Worth
+deciding before PDFs land. And the pen is open to everyone with the link
+(the spec's own default); `settings.draw === false` covers the other
+answer without a second URL.
+
+### Ledger repair
+
+The remote migration ledger was two rows behind what the database already
+had — `project_level_datasets` and `deck_leads_grants`. `supabase db push`
+would have re-run a bare `CREATE INDEX` and aborted. Recorded.
+
+---
+
 Living backlog of what the product needs next. Each item is also a GitHub issue
 in `shayne-wq/orebody`; this file is the at-a-glance index. Check items off here
 and close the issue when done.
