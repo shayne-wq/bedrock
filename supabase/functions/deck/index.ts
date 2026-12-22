@@ -87,9 +87,30 @@ Deno.serve(async (req) => {
   // row and passing it through handed every anonymous visitor the org's UUID.
   const { data: project } = await db
     .from("projects")
-    .select("name, commodity, location, epsg, holders, brand, stage")
+    .select("org_id, name, commodity, location, epsg, holders, brand, stage")
     .eq("id", deck.project_id)
     .maybeSingle();
+
+  /* THE COMPANY'S NAME, AND ONLY THE NAME.
+   *
+   * The viewer puts the issuer above the project on the title card, the
+   * nameplate and the no-3D fallback, and until now it had no way to learn
+   * it: those three places were the literal "Omega Pacific Resources",
+   * baked in when the viewer was Williams' own page. Any other client's
+   * deck opened on a share link wearing Omega's name.
+   *
+   * org_id is read here and deliberately not forwarded. The rule the
+   * comment above sets — a visitor gets what is needed to draw the deck and
+   * nothing about the tenancy — is kept by sending the display name alone.
+   * The name is on the slide the moment the deck opens; the UUID addresses
+   * every other project the tenant owns. */
+  let company = "";
+  if (project?.org_id) {
+    const { data: org } = await db
+      .from("orgs").select("name").eq("id", project.org_id).maybeSingle();
+    company = org?.name ?? "";
+  }
+  if (project) delete (project as Record<string, unknown>).org_id;
 
   const { data: chapters } = await db
     .from("chapters")
@@ -250,6 +271,7 @@ Deno.serve(async (req) => {
       inclusion: deck.inclusion ?? {},
     },
     project,
+    company,
     zones,
     chapters: chapters ?? [],
     assets,

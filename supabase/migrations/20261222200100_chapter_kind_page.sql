@@ -1,0 +1,16 @@
+-- A slide can be a page out of a PDF, not only a 3D scene.
+--
+-- Its own migration, and nothing else in it, because `chapter_kind` is an
+-- enum: Postgres will not let a value added by ALTER TYPE be USED in the
+-- same transaction that added it. Putting the new table in here too would
+-- work today and fail the moment a later statement referenced 'page'.
+--
+-- `scene` is a camera over the terrain, `slide` a full-bleed card, `chart`
+-- a figure. `page` is one page of an uploaded document, rendered as an
+-- image. The page itself is addressed by chapters.slide:
+--
+--   {"file": "<deck_files.id>", "page": 3}
+--
+-- which is why no column is added: `slide` is already the jsonb a
+-- non-scene chapter carries its content in.
+alter type chapter_kind add value if not exists 'page';
