@@ -196,6 +196,23 @@ export async function renderDeck(id, view) {
         </span>
       </label>
       <div id="leads">${skeleton(2)}</div>
+    </div>
+
+    <div class="panel">
+      <h2>Presenting</h2>
+      <label class="check" style="display:flex;gap:9px;align-items:flex-start;margin:6px 0 0">
+        <input type="checkbox" id="candraw"
+               ${deck.settings?.draw === false ? "" : "checked"}>
+        <span>
+          <b style="font-weight:600">Viewers can draw on this deck</b>
+          <span class="hintline" style="display:block;margin-top:3px">
+            Puts a pen in the deck's own bar, so whoever is presenting can mark
+            up a slide while they talk. Marks stay on their screen — nothing is
+            saved to the deck, nobody else's copy changes, and a refresh clears
+            them. The pen never appears on a deck embedded in a website.
+          </span>
+        </span>
+      </label>
     </div>`;
 
   wire(view);
@@ -226,6 +243,28 @@ export async function renderDeck(id, view) {
     // the database about a setting whose whole job is to be believed.
     deck.settings = data[0].settings || settings;
     toast(on ? "The deck will ask for a name and email" : "The deck opens without asking");
+  };
+
+  /* Stored as `draw: false` and nothing else — ABSENT MEANS ON. The viewer
+     reads `settings.draw !== false`, so every deck that existed before this
+     switch keeps the pen without a backfill, and a deck whose settings fail
+     to load fails toward the harmless answer. */
+  if ($("candraw")) $("candraw").onchange = async () => {
+    const on = $("candraw").checked;
+    const settings = Object.assign({}, deck.settings || {});
+    if (on) delete settings.draw; else settings.draw = false;
+    // Same `.select()` discipline as the gate above: an update the row policy
+    // declines returns no error and no rows, which would leave the box showing
+    // a setting the database never took.
+    const { data, error } = await db.from("decks")
+      .update({ settings }).eq("id", deck.id).select("id, settings");
+    if (error || !data?.length) {
+      $("candraw").checked = !on;
+      return fail("Save setting", error ||
+        new Error("this deck could not be changed — you may not have permission to edit it"));
+    }
+    deck.settings = data[0].settings || settings;
+    toast(on ? "Viewers can draw on this deck" : "The pen is off for this deck");
   };
 
   // Saved on blur, like the title, rather than per keystroke.
